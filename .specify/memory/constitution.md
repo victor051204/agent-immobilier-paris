@@ -1,50 +1,86 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Agent Immobilier Paris Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Usage privé
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- L'agent sert trois particuliers autorisés. Ce n'est ni un service public ni un produit commercial.
+- Il DOIT ignorer tout message Telegram dont l'expéditeur n'est pas sur la liste autorisée.
+- Chaque utilisateur DOIT pouvoir avoir ses propres critères de recherche et ses propres alertes.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**Raison** : n'importe qui peut écrire à un bot Telegram ; l'accès doit donc être fermé par défaut.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Aucun contact extérieur (NON NÉGOCIABLE)
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- L'agent NE DOIT PAS contacter un vendeur, un bailleur, une agence ou un autre tiers, ni remplir
+  un formulaire de contact, ni prendre un rendez-vous.
+- Il n'envoie de messages qu'aux utilisateurs autorisés, sur Telegram.
+- Aucune fonction de prise de contact NE DOIT être développée sans amendement de ce principe.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Raison** : l'agent cherche, analyse et alerte ; toute démarche reste humaine.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Telegram comme seule interface
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Toute fonction destinée aux utilisateurs DOIT être utilisable depuis Telegram.
+- Les messages DOIVENT être en français, lisibles sur téléphone et contenir le lien de l'annonce.
+- Une même annonce NE DOIT PAS déclencher deux fois la même alerte pour un même utilisateur.
+  Un changement, comme une baisse de prix, peut déclencher une nouvelle alerte.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**Raison** : des alertes répétées ou illisibles finissent par être ignorées.
+
+### IV. Données et estimations vérifiables
+
+- Chaque annonce DOIT indiquer sa source et sa date de collecte.
+- Chaque estimation DOIT indiquer sa méthode, ses données de comparaison et leur période, et
+  s'exprimer en fourchette.
+- Une donnée absente DOIT être signalée comme absente, jamais inventée.
+- Si les données sont insuffisantes, l'agent DOIT le dire au lieu de donner un prix.
+
+**Raison** : un chiffre faux présenté avec assurance peut coûter très cher.
+
+### V. Sources respectées, données protégées
+
+- Avant d'intégrer une source, ses conditions d'utilisation et son `robots.txt` DOIVENT être
+  vérifiés, et le résultat noté dans le plan. Les API et données ouvertes sont prioritaires.
+- L'agent NE DOIT PAS contourner un CAPTCHA, un blocage ou une authentification.
+- Le dépôt est public : jetons, identifiants Telegram, critères personnels et données collectées
+  NE DOIVENT jamais y être commités. Ils viennent de variables d'environnement ou de fichiers
+  exclus par `.gitignore`.
+- Les données personnelles des annonceurs NE DOIVENT PAS être conservées.
+
+**Raison** : une source bloquée ou un secret publié met tout le projet en danger.
+
+### VI. Simplicité
+
+- La solution la plus simple qui répond au besoin DOIT être choisie.
+- Chaque dépendance ou service payant ajouté DOIT être justifié dans le plan, avec son coût.
+- Aucune fonction NE DOIT être ajoutée « au cas où ».
+
+**Raison** : trois utilisateurs n'ont pas besoin d'une infrastructure complexe.
+
+## Contraintes techniques
+
+- Langage : Python.
+- Interface : bot Telegram.
+- Périmètre fonctionnel : recherche d'annonces, estimation des prix, alertes.
+- Périmètre géographique : Paris.
+- La panne d'une source NE DOIT PAS arrêter les autres ; elle DOIT être journalisée, sans secret
+  dans les journaux.
+
+## Méthode de travail
+
+- Chaque fonction suit les étapes spécification, plan, tâches, puis implémentation.
+- Le filtrage, l'estimation, le dédoublonnage et le contrôle d'accès DOIVENT avoir des tests
+  automatisés, exécutables sans réseau ni vrai compte Telegram.
+- Tous les tests DOIVENT passer avant un envoi sur `main`.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- Cette constitution prévaut sur les autres pratiques du projet.
+- Tout amendement DOIT être approuvé par le propriétaire du dépôt et expliqué dans le commit.
+- Versions : MAJEURE pour un principe supprimé ou redéfini, MINEURE pour un ajout, CORRECTIF pour
+  une clarification.
+- Chaque plan DOIT vérifier sa conformité à ces principes ; tout écart DOIT y être justifié, sauf
+  pour le principe II, qui n'admet aucun écart.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-28
