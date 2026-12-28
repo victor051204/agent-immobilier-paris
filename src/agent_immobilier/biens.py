@@ -64,6 +64,7 @@ class Bien(Fiche):
     id: int = 0
     ajoute_par: int | None = None
     annonces: list = field(default_factory=list)
+    retour: datetime | None = None
 
 
 @dataclass
@@ -348,3 +349,28 @@ def visibles(stockage, uid, maintenant):
         return any(meme_bien(recu, p) or liens & {a.lien for a in p.annonces} for p in prives)
 
     return [b for b in actifs if b.ajoute_par == uid or not remplace(b)]
+
+
+# --- Nouveautés ---
+
+
+def prix_change(bien, precedente):
+    """Ancien prix montré, s'il est connu et différent du prix actuel."""
+    ancien = precedente and precedente["prix_presente"]
+    return ancien if ancien and bien.prix and ancien != bien.prix else None
+
+
+def est_de_retour(bien, precedente):
+    return bien.retour is not None and (
+        precedente is None or bien.retour > datetime.fromisoformat(precedente["date"])
+    )
+
+
+def nouveautes(stockage, uid, maintenant):
+    """Biens conformes jamais montrés à `uid`, ou dont le prix a changé, ou revenus en vente."""
+
+    def est_neuf(bien):
+        precedente = stockage.derniere_presentation(uid, bien.id)
+        return precedente is None or prix_change(bien, precedente) or est_de_retour(bien, precedente)
+
+    return [b for b in selectionner(visibles(stockage, uid, maintenant), stockage.criteres(uid)) if est_neuf(b)]

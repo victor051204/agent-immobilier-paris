@@ -119,6 +119,12 @@ class FauxTelegram:
     def ecrire(self, texte, qui=ALICE, chat=None, genre="message"):
         return self._traiter({genre: self._message(texte, qui, chat)})
 
+    def minute(self):
+        """Fait passer la vérification des résumés, comme chaque minute."""
+        avant = len(self.envois)
+        self.boucle.run_until_complete(self.application.bot_data["envoyer_resumes"]())
+        return [(int(d["chat_id"]), d["text"]) for a, d in self.envois[avant:] if a == "sendMessage"]
+
     def ecrire_ensemble(self, *messages):
         """Messages (texte, personne) reçus sans attendre la fin du traitement du premier."""
         return self._traiter(*({"message": self._message(texte, qui, None)} for texte, qui in messages))

@@ -82,11 +82,11 @@ biens conformes, avec atouts, vigilances et informations manquantes.
 **Test indépendant** : avec des annonces d'exemple et une horloge simulée, un seul résumé part à l'heure
 choisie et ne répète pas les biens inchangés.
 
-- [ ] T029 [P] [US2] Tester nouveautés, ancien et nouveau prix, retour après 30 jours et absence de nouveauté dans `tests/test_nouveautes.py` (FR-014)
-- [ ] T030 [P] [US2] Tester activation, heure invalide, suspension, changement d'heure légale, redémarrage et envoi unique dans `tests/test_resume.py` (FR-013, SC-003)
-- [ ] T031 [US2] Sélectionner les nouveautés de chaque utilisateur dans `src/agent_immobilier/biens.py`, selon la section Présentation de `data-model.md`
-- [ ] T032 [US2] Programmer `/resume`, `/resume HH:MM` et `/resume stop` dans `src/agent_immobilier/bot.py`, selon `Utilisateur.resume_actif` et `Utilisateur.resume_heure` de `data-model.md`
-- [ ] T033 [US2] Vérifier chaque minute les résumés à envoyer dans `src/agent_immobilier/__main__.py`, selon `Utilisateur.dernier_resume` de `data-model.md`
+- [X] T029 [P] [US2] Tester nouveautés, ancien et nouveau prix, retour après 30 jours et absence de nouveauté dans `tests/test_nouveautes.py` (FR-014)
+- [X] T030 [P] [US2] Tester activation, heure invalide, suspension, changement d'heure légale, redémarrage et envoi unique dans `tests/test_resume.py` (FR-013, SC-003)
+- [X] T031 [US2] Sélectionner les nouveautés de chaque utilisateur dans `src/agent_immobilier/biens.py`, selon la section Présentation de `data-model.md`
+- [X] T032 [US2] Programmer `/resume`, `/resume HH:MM` et `/resume stop` dans `src/agent_immobilier/bot.py`, selon `Utilisateur.resume_actif` et `Utilisateur.resume_heure` de `data-model.md`
+- [X] T033 [US2] Vérifier chaque minute les résumés à envoyer dans `src/agent_immobilier/__main__.py`, selon `Utilisateur.dernier_resume` de `data-model.md`
 
 **Point de contrôle** : un seul résumé arrive dans les 10 minutes suivant l'heure choisie.
 

@@ -1,12 +1,14 @@
-"""Conversation Telegram : accès, critères, recherche et ajout d'une annonce collée."""
+"""Conversation Telegram : accès, critères, recherche, résumé journalier et ajout d'une annonce."""
 
 import logging
+import re
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from zoneinfo import ZoneInfo
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ChatType
+from telegram.error import Forbidden
 from telegram.ext import (
     Application,
     ApplicationHandlerStop,
@@ -30,6 +32,7 @@ AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 
 /criteres : voir et régler tes critères
 /recherche : voir les biens qui correspondent à tes critères
+/resume : recevoir chaque jour les nouveautés, à l'heure de ton choix
 /ajouter : coller une annonce pour l'analyser et la garder
 /fin : terminer le collage
 /annuler : abandonner la saisie en cours
@@ -41,6 +44,8 @@ EXPIRE = "Ce bouton a expiré. Recommence avec /recherche, /ajouter ou /criteres
 AJOUT_EN_COURS = "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler."
 BUDGET = "budget maximum"
 PAS_COMPRIS = "Je n'ai pas compris. "
+REGLER_RESUME = "Pour choisir l'heure (de Paris) : /resume 08:00\nPour l'arrêter : /resume stop"
+SANS_BUDGET = "Il me manque ton budget maximum pour trouver des biens. Indique-le avec /criteres."
 
 EXEMPLES_CRITERES = {
     "budget maximum": "Exemple : 400 000",
@@ -130,12 +135,39 @@ def presenter(bien, criteres, seuil_charges):
 
 def _deja_vu(bien, precedente):
     if precedente is None:
-        return "Nouveau pour toi"
-    texte = f"Déjà présenté le {_jour(datetime.fromisoformat(precedente['date']))}"
-    ancien = precedente["prix_presente"]
-    if ancien and bien.prix and ancien != bien.prix:
+        texte = "Nouveau pour toi"
+    else:
+        texte = f"Déjà présenté le {_jour(datetime.fromisoformat(precedente['date']))}"
+    if biens.est_de_retour(bien, precedente):
+        texte += " · retour en vente possible"
+    if ancien := biens.prix_change(bien, precedente):
         texte += f" · prix passé de {_nombre(ancien)} € à {_nombre(bien.prix)} €"
     return texte
+
+
+def lire_heure(texte):
+    """« 08:00 », « 8h30 » ou « 19h »."""
+    lu = re.fullmatch(r"([0-9]{1,2})(?::([0-9]{2})|h([0-9]{2})?)", texte.strip().lower())
+    if not lu:
+        raise ValueError(texte)
+    return time(int(lu[1]), int(lu[2] or lu[3] or 0))
+
+
+def _instant_du_resume(personne, maintenant):
+    """Instant prévu pour le résumé d'aujourd'hui, ou None s'il est déjà parti."""
+    jour = maintenant.astimezone(PARIS).date()
+    if personne["dernier_resume"] == jour.isoformat():
+        return None
+    # En UTC : deux heures de Paris ne se comparent pas bien autour d'un changement d'heure.
+    return datetime.combine(jour, time.fromisoformat(personne["resume_heure"]), PARIS).astimezone(UTC)
+
+
+def resume_du(personne, maintenant):
+    prevu = _instant_du_resume(personne, maintenant)
+    if not personne["resume_actif"] or prevu is None or prevu > maintenant:
+        return False
+    depuis = personne["resume_depuis"]
+    return depuis is None or prevu > datetime.fromisoformat(depuis)
 
 
 def _afficher_critere(nom, valeur):
@@ -165,7 +197,8 @@ def _clavier(boutons, colonnes=2):
 
 
 class Conversation:
-    def __init__(self, reglages, stockage, horloge, releve):
+    def __init__(self, bot, reglages, stockage, horloge, releve):
+        self.bot = bot
         self.reglages, self.stockage, self.horloge = reglages, stockage, horloge
         self.releve = releve  # renvoie les noms des sources en échec
         self.en_recherche = set()
@@ -193,6 +226,10 @@ class Conversation:
 
     async def _dire(self, update, texte, clavier=None):
         await update.effective_chat.send_message(texte, reply_markup=clavier)
+
+    async def _envoyer(self, uid, texte, clavier=None):
+        """En privé, l'identifiant de la conversation est celui de la personne."""
+        await self.bot.send_message(uid, texte, reply_markup=clavier)
 
     async def texte(self, update, context):
         ajout, critere = context.user_data.get("ajout"), context.user_data.get("critere")
@@ -326,19 +363,19 @@ class Conversation:
                 if n == 1
                 else f"{n} biens correspondent à tes critères, les plus pertinents d'abord.",
             )
-            await self._montrer(update, uid, trouves, criteres)
+            await self._montrer(uid, trouves, criteres)
 
-    async def _montrer(self, update, uid, trouves, criteres):
+    async def _montrer(self, uid, trouves, criteres):
         for bien in trouves[:PAGE]:
             vu = _deja_vu(bien, self.stockage.derniere_presentation(uid, bien.id))
-            await self._dire(update, f"{presenter(bien, criteres, self.reglages.seuil_charges)}\n{vu}")
+            await self._envoyer(uid, f"{presenter(bien, criteres, self.reglages.seuil_charges)}\n{vu}")
             self.stockage.noter_presentation(uid, bien.id, bien.prix, self.horloge())
         if reste := [b.id for b in trouves[PAGE:]]:
             jeton = secrets.token_hex(3)
             self.suites[uid] = (jeton, reste)
             pluriel = "s" if len(reste) > 1 else ""
-            await self._dire(
-                update, f"Encore {len(reste)} bien{pluriel} à voir.", _clavier([("Voir la suite", f"suite:{jeton}")])
+            await self._envoyer(
+                uid, f"Encore {len(reste)} bien{pluriel} à voir.", _clavier([("Voir la suite", f"suite:{jeton}")])
             )
 
     async def bouton_suite(self, update, context):
@@ -354,9 +391,83 @@ class Conversation:
         actuels = biens.selectionner(biens.visibles(self.stockage, uid, self.horloge()), criteres)
         trouves = [b for b in actuels if b.id in reste]
         if trouves:
-            await self._montrer(update, uid, trouves, criteres)
+            await self._montrer(uid, trouves, criteres)
         else:
             await self._dire(update, "Les biens restants ne correspondent plus. Relance /recherche.")
+
+    # Résumé journalier
+
+    async def resume(self, update, context):
+        uid, saisie = update.effective_user.id, " ".join(context.args)
+        if not saisie:
+            personne = self.stockage.utilisateur(uid)
+            etat = f"activé, chaque jour à {personne['resume_heure']}" if personne["resume_actif"] else "désactivé"
+            await self._dire(update, f"Résumé journalier : {etat}.\n{REGLER_RESUME}")
+            return
+        if saisie.lower() == "stop":
+            self.stockage.suspendre_resume(uid)
+            await self._dire(update, "Résumé journalier suspendu. Pour le reprendre : /resume 08:00")
+            return
+        try:
+            heure = f"{lire_heure(saisie):%H:%M}"
+        except ValueError:
+            await self._dire(update, PAS_COMPRIS + REGLER_RESUME)
+            return
+        maintenant = self.horloge()
+        self.stockage.regler_resume(uid, heure, maintenant)
+        prevu = _instant_du_resume(self.stockage.utilisateur(uid), maintenant)
+        jour = "aujourd'hui" if prevu and prevu > maintenant else "demain"
+        texte = f"Résumé journalier activé à {heure}, heure de Paris. Prochain envoi : {jour}."
+        if BUDGET not in self.stockage.criteres(uid):
+            texte += f"\n{SANS_BUDGET}"
+        await self._dire(update, texte)
+
+    async def envoyer_resumes(self):
+        """Appelée chaque minute ; un résumé manqué part au démarrage suivant, le même jour."""
+
+        def attendus():
+            return [
+                uid
+                for uid in sorted(self.reglages.utilisateurs)
+                if uid not in self.en_recherche and resume_du(self.stockage.utilisateur(uid), self.horloge())
+            ]
+
+        if not attendus():
+            return
+        echecs = await self.releve() if self.releve else []
+        for uid in attendus():  # relu : un réglage a pu changer pendant le relevé
+            if uid in self.en_recherche:
+                continue
+            self.en_recherche.add(uid)
+            try:
+                await self._envoyer_resume(uid, echecs)
+            except Forbidden:  # bot bloqué par la personne : inutile d'insister aujourd'hui
+                self._noter_resume(uid)
+            except Exception as erreur:
+                journal.error("Résumé non envoyé : %s", type(erreur).__name__)
+            finally:
+                self.en_recherche.discard(uid)
+
+    def _noter_resume(self, uid):
+        self.stockage.noter_resume(uid, self.horloge().astimezone(PARIS).date())
+
+    async def _envoyer_resume(self, uid, echecs):
+        criteres = self.stockage.criteres(uid)
+        trouves = []
+        if BUDGET not in criteres:
+            texte = SANS_BUDGET
+        elif trouves := biens.nouveautes(self.stockage, uid, self.horloge()):
+            n = len(trouves)
+            texte = f"{n} nouveauté{'s' if n > 1 else ''} pour toi."
+        else:
+            texte = "rien de nouveau pour tes critères."
+        if echecs:
+            texte += f"\nRelevé impossible pour : {', '.join(echecs)}."
+        await self._envoyer(uid, f"Résumé du jour : {texte}" if BUDGET in criteres else f"Résumé du jour\n{texte}")
+        # Noté avant les biens : une coupure ne doit pas renvoyer tout le résumé chaque minute.
+        self._noter_resume(uid)
+        if trouves:
+            await self._montrer(uid, trouves, criteres)
 
     # Ajout d'une annonce
 
@@ -484,7 +595,7 @@ def creer_application(reglages, stockage, requete=None, horloge=None, releve=Non
     if requete:
         constructeur = constructeur.request(requete).get_updates_request(requete)
     application = constructeur.build()
-    c = Conversation(reglages, stockage, horloge or (lambda: datetime.now(UTC)), releve)
+    c = Conversation(application.bot, reglages, stockage, horloge or (lambda: datetime.now(UTC)), releve)
     application.add_handler(TypeHandler(Update, c.controler_acces), group=-1)
     application.add_handlers(
         [
@@ -492,6 +603,7 @@ def creer_application(reglages, stockage, requete=None, horloge=None, releve=Non
             CommandHandler("criteres", c.criteres),
             # En tâche de fond, pour que le bot réponde aux autres pendant le relevé.
             CommandHandler("recherche", c.recherche, block=False),
+            CommandHandler("resume", c.resume),
             CommandHandler("ajouter", c.ajouter),
             CommandHandler("fin", c.fin),
             CommandHandler("annuler", c.annuler),
@@ -504,4 +616,5 @@ def creer_application(reglages, stockage, requete=None, horloge=None, releve=Non
         ]
     )
     application.add_error_handler(signaler_erreur)
+    application.bot_data["envoyer_resumes"] = c.envoyer_resumes
     return application

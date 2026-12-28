@@ -4,17 +4,19 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from .biens import CHAMPS, Annonce, Bien, Critere
+from .config import JOURS_ACTIVE
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS utilisateur (
     telegram_id INTEGER PRIMARY KEY,
     resume_actif INTEGER NOT NULL DEFAULT 0,
     resume_heure TEXT NOT NULL DEFAULT '08:00',
-    dernier_resume TEXT
+    dernier_resume TEXT,
+    resume_depuis TEXT
 );
 CREATE TABLE IF NOT EXISTS critere (
     telegram_id INTEGER NOT NULL REFERENCES utilisateur,
@@ -34,7 +36,8 @@ CREATE TABLE IF NOT EXISTS bien (
     dpe TEXT,
     charges_annuelles INTEGER,
     mentions TEXT NOT NULL,
-    ajoute_par INTEGER
+    ajoute_par INTEGER,
+    retour TEXT
 );
 CREATE TABLE IF NOT EXISTS annonce (
     source TEXT NOT NULL,
@@ -58,6 +61,9 @@ CREATE TABLE IF NOT EXISTS presentation (
 );
 """
 
+# Colonnes ajoutées après la première version, absentes des bases déjà créées.
+AJOUTS = (("utilisateur", "resume_depuis"), ("bien", "retour"))
+
 
 def _texte(date):
     return date.astimezone(UTC).isoformat()
@@ -73,6 +79,9 @@ class Stockage:
         self.connexion.row_factory = sqlite3.Row
         self.connexion.execute("PRAGMA foreign_keys = ON")
         self.connexion.executescript(SCHEMA)
+        for table, colonne in AJOUTS:
+            if colonne not in {x["name"] for x in self.connexion.execute(f"PRAGMA table_info({table})")}:
+                self.connexion.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} TEXT")
 
     def fermer(self):
         self.connexion.close()
@@ -113,6 +122,22 @@ class Stockage:
     def effacer_critere(self, uid, nom):
         self.connexion.execute("DELETE FROM critere WHERE telegram_id = ? AND nom = ?", (uid, nom))
 
+    def regler_resume(self, uid, heure, date):
+        with self.transaction():
+            self.utilisateur(uid)
+            self.connexion.execute(
+                "UPDATE utilisateur SET resume_actif = 1, resume_heure = ?, resume_depuis = ? WHERE telegram_id = ?",
+                (heure, _texte(date), uid),
+            )
+
+    def suspendre_resume(self, uid):
+        self.connexion.execute("UPDATE utilisateur SET resume_actif = 0 WHERE telegram_id = ?", (uid,))
+
+    def noter_resume(self, uid, jour):
+        self.connexion.execute(
+            "UPDATE utilisateur SET dernier_resume = ? WHERE telegram_id = ?", (jour.isoformat(), uid)
+        )
+
     # --- Biens et annonces ---
 
     def ajouter_bien(self, fiche, ajoute_par, date):
@@ -149,11 +174,18 @@ class Stockage:
         return [(x["prix"], datetime.fromisoformat(x["date"])) for x in lignes]
 
     def ajouter_annonce(self, source, reference, bien_id, lien, date):
-        self.connexion.execute(
-            "INSERT INTO annonce VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (source, reference) "
-            "DO UPDATE SET derniere_reception = excluded.derniere_reception",
-            (source, reference, bien_id, lien, _texte(date), _texte(date)),
-        )
+        with self.transaction():
+            # Vue de nouveau alors que plus aucune annonce du bien n'était active.
+            self.connexion.execute(
+                "UPDATE bien SET retour = ? WHERE id = ? "
+                "AND (SELECT MAX(derniere_reception) FROM annonce WHERE bien_id = bien.id) <= ?",
+                (_texte(date), bien_id, _texte(date - timedelta(days=JOURS_ACTIVE))),
+            )
+            self.connexion.execute(
+                "INSERT INTO annonce VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (source, reference) "
+                "DO UPDATE SET derniere_reception = excluded.derniere_reception",
+                (source, reference, bien_id, lien, _texte(date), _texte(date)),
+            )
 
     def bien_de_l_annonce(self, source, reference):
         ligne = self.connexion.execute(
@@ -186,6 +218,7 @@ class Stockage:
                         id=x["id"],
                         ajoute_par=x["ajoute_par"],
                         annonces=annonces.get(x["id"], []),
+                        retour=x["retour"] and datetime.fromisoformat(x["retour"]),
                     )
                 )
         return resultat

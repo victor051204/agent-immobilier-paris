@@ -10,6 +10,7 @@ Stockage SQLite, dates en UTC, affichage à l'heure de Paris. Montants en euros 
 | `resume_actif` | Faux par défaut |
 | `resume_heure` | 08:00 par défaut |
 | `dernier_resume` | Date locale du dernier envoi ; au plus un par jour |
+| `resume_depuis` | Instant du dernier réglage ; aucun envoi pour une heure déjà passée à ce moment |
 
 ## Critère
 
@@ -27,6 +28,7 @@ Noms : budget maximum, surface minimale, arrondissements, pièces, étage, ascen
 | `prix`, `surface` | Positifs ; valeur anormale signalée et exclue des estimations |
 | `arrondissement` | 1 à 20, sinon bien ignoré |
 | `ajoute_par` | Vide si reçu par e-mail ; sinon `telegram_id`, seul à voir ce bien |
+| `retour` | Date où le bien est réapparu après 30 jours sans annonce active |
 | `pieces`, `etage`, `ascenseur`, `dpe`, `charges_annuelles` | Vide = « non précisé » |
 | `mentions` | Particularités citées par l'annonce (balcon, travaux…). Atouts et vigilances en sont déduits à l'affichage, jamais enregistrés |
 

@@ -1,5 +1,6 @@
 """Démarrage : python -m agent_immobilier"""
 
+import asyncio
 import logging
 import os
 import sys
@@ -11,6 +12,9 @@ from .config import ErreurReglage, lire_reglages
 from .stockage import Stockage
 
 
+journal = logging.getLogger(__name__)
+
+
 class FormatSansSecret(logging.Formatter):
     """Masque le jeton partout, y compris dans les traces d'erreur."""
 
@@ -20,6 +24,31 @@ class FormatSansSecret(logging.Formatter):
 
     def format(self, record):
         return super().format(record).replace(self.secret, "***")
+
+
+async def verifier_resumes(envoyer, pause=asyncio.sleep):
+    while True:
+        try:
+            await envoyer()
+        except Exception as erreur:
+            journal.error("Vérification des résumés : %s", type(erreur).__name__)
+        await pause(60)
+
+
+def programmer_resumes(application):
+    """Vérifie les résumés chaque minute, du démarrage à l'arrêt du bot."""
+    tache = None
+
+    async def demarrer(application):
+        nonlocal tache
+        tache = asyncio.create_task(verifier_resumes(application.bot_data["envoyer_resumes"]))
+
+    async def arreter(application):
+        if tache:
+            tache.cancel()
+            await asyncio.wait([tache])
+
+    application.post_init, application.post_stop = demarrer, arreter
 
 
 def main():
@@ -35,9 +64,9 @@ def main():
 
     stockage = Stockage(reglages.chemin_base)
     try:
-        creer_application(reglages, stockage).run_polling(
-            allowed_updates=["message", "callback_query"], bootstrap_retries=-1
-        )
+        application = creer_application(reglages, stockage)
+        programmer_resumes(application)
+        application.run_polling(allowed_updates=["message", "callback_query"], bootstrap_retries=-1)
     except InvalidToken:
         return "Telegram refuse TELEGRAM_JETON : vérifie-le auprès de @BotFather."
     finally:

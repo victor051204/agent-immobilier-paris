@@ -2,10 +2,10 @@
 
 Agent Telegram privé pour chercher un bien à acheter à Paris. Il ne contacte jamais personne.
 
-Disponible : régler ses critères (`/criteres`), coller une annonce (`/ajouter`, puis `/fin`) et
-retrouver les biens qui correspondent (`/recherche`). Pour l'instant, la recherche porte seulement sur
-les annonces collées à la main. La lecture des alertes e-mail, le résumé journalier et l'analyse ne
-sont pas encore codés.
+Disponible : régler ses critères (`/criteres`), coller une annonce (`/ajouter`, puis `/fin`),
+retrouver les biens qui correspondent (`/recherche`) et recevoir chaque jour les nouveautés
+(`/resume 08:00`, heure de Paris). Pour l'instant, la recherche et le résumé portent seulement sur les
+annonces collées à la main. La lecture des alertes e-mail et l'analyse ne sont pas encore codées.
 
 ## Démarrer
 
@@ -24,7 +24,8 @@ Remplir `TELEGRAM_JETON` et `TELEGRAM_UTILISATEURS` dans `.env`, sans jamais pub
 .venv/bin/python -m agent_immobilier
 ```
 
-Le bot répond tant que ce programme tourne. Les données restent dans `donnees/`, sur cette machine.
+Le bot répond et envoie les résumés tant que ce programme tourne. S'il était arrêté à l'heure prévue,
+le résumé part au redémarrage, le même jour. Les données restent dans `donnees/`, sur cette machine.
 
 ## Tests
 
