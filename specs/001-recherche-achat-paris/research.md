@@ -1,0 +1,113 @@
+# Research: Recherche d'achat à Paris
+
+Vérifications faites le 28 décembre 2026. Il s'agit d'une lecture des conditions, pas d'un avis
+juridique.
+
+## 1. Accès aux annonces
+
+**Decision**: une boîte e-mail dédiée reçoit les alertes officielles créées par chaque utilisateur.
+L'agent la lit en IMAP et n'ouvre ni site d'annonces ni lien.
+
+**Rationale**: aucune source n'autorise clairement une lecture automatique.
+
+| Source | Constat | Lecture directe | Alerte e-mail |
+|---|---|---|---|
+| leboncoin | `robots.txt` interdit l'accès automatique sans autorisation ; une requête d'essai a reçu une erreur 403 et un CAPTCHA | Non | Existe ; fréquence à confirmer |
+| [Guy Hoquet](https://www.guy-hoquet.com) | Conditions, art. 4.1 et 8 : robots et moyens automatiques interdits | Non | Prévue à l'art. 5.5 |
+| [Laforêt](https://www.laforet.com) | Extraction et réutilisation interdites sans accord écrit | Non | À confirmer |
+| [Orpi](https://www.orpi.com/informations-legales/) | Usage personnel permis, mais toute reproduction exige un accord écrit ; `/recherche/*` interdit aux robots | Non, ambigu | Proposée sur le site |
+| [Century 21](https://www.century21.fr/fiches/mentions/) | Reproduction des pages et données interdite sans autorisation ; `/annonces/achat-*` interdit aux robots | Non | À confirmer |
+| Foncia | Accès refusé (403) lors de la vérification | Non | Non vérifiée |
+
+**Conséquences**: la recherche porte seulement sur les annonces reçues ; un retrait de vente n'est pas
+toujours détectable ; certains détails peuvent manquer.
+
+**Alternatives considered**: lecture des sites (conditions défavorables) ; outil non officiel
+leboncoin (bloqué, contraire au principe V) ; accord écrit des réseaux (possible plus tard, à demander
+par les utilisateurs eux-mêmes).
+
+## 2. Telegram
+
+**Decision**: [`python-telegram-bot`](https://pypi.org/project/python-telegram-bot/) 22.x, en
+interrogation régulière (*polling*).
+
+**Rationale**: dépendance directe unique (`httpx`), et aucun port à exposer. Une boucle interne
+remplace son module de planification optionnel.
+
+**Alternatives considered**: [`aiogram`](https://pypi.org/project/aiogram/), qui a plus de dépendances.
+
+## 3. Prix du marché
+
+**Decision**: [DVF géolocalisé](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/),
+Licence Ouverte 2.0, fichiers nationaux annuels filtrés sur Paris.
+
+**Rationale**: gratuit et officiel. Sur Paris en 2025, 29 502 ventes simples d'un seul appartement, de
+273 (1er arrondissement) à 3 078 (15e). Les fichiers par département sont annoncés comme bientôt
+supprimés : l'agent n'en dépend pas.
+
+**Méthode**: ventes d'un seul appartement, même arrondissement, surface à ±25 %, 24 derniers mois
+disponibles. La fourchette va du premier au troisième quartile du prix au m². Sous 20 ventes,
+l'agent répond que les données sont insuffisantes.
+
+**Limites à afficher**: DVF paraît deux fois par an et n'indique ni étage, ni ascenseur, ni DPE, ni
+état. Les données ne servent jamais à identifier un vendeur ou un acheteur.
+
+**Alternatives considered**: estimateurs commerciaux (conditions et méthode non maîtrisées).
+
+## 4. Loyers
+
+**Decision**: loyers de référence de l'encadrement, de la valeur de référence à la valeur majorée.
+
+**Sources**:
+- [Ville de Paris](https://opendata.paris.fr/explore/dataset/logement-encadrement-des-loyers/), ODbL,
+  années 2019 à 2025 ;
+- [fichier de loyerconforme.com](https://www.data.gouv.fr/datasets/encadrement-des-loyers-loyers-de-reference-de-toutes-les-villes-encadrees-depuis-2019),
+  ODbL, tiers, valeurs du 1er juillet 2026 au 30 juin 2027. Ses valeurs 2026 doivent être comparées à
+  [l'arrêté publié par la DRIHL](https://www.drihl.ile-de-france.developpement-durable.gouv.fr/renouvellement-2026-de-l-arrete-annuel-d-a1512.html)
+  avant usage ; ce contrôle n'est pas encore fait.
+
+**Méthode**: selon le nombre de pièces, vide ou meublé. Si le quartier ou l'époque de construction
+manque, la fourchette couvre toutes les valeurs possibles de l'arrondissement. L'agent précise que
+c'est une référence réglementaire, pas un loyer garanti.
+
+## 5. Rendement brut
+
+**Decision**: loyer annuel estimé ÷ (prix affiché + frais d'acquisition estimés).
+
+**Hypothèse**: frais de 8 % du prix dans l'ancien, modifiables et affichés dans le calcul. Ce taux est
+un choix de conception, à vérifier auprès d'un notaire.
+
+## 6. Classe énergétique et location
+
+**Decision**: une table datée dans `config.py`, affichée avec sa source et sa date de vérification.
+
+| Classe | Non décente à compter du (métropole) |
+|---|---|
+| G | 1er janvier 2025 |
+| F | 1er janvier 2028 |
+| E | 1er janvier 2034 |
+
+Source : [Service-public](https://www.service-public.gouv.fr/particuliers/actualites/A17975?lang=fr).
+Le [ministère](https://www.ecologie.gouv.fr/politiques-publiques/interdiction-location-gel-loyers-passoires-energetiques)
+donne le même calendrier et indique le gel des loyers des classes F et G.
+
+La durée de l'encadrement des loyers à Paris reste à confirmer auprès d'une source officielle avant
+d'être affichée.
+
+## 7. Charges élevées
+
+**Decision**: signaler au-delà de **60 €/m² par an**, seuil modifiable.
+
+**Rationale**: choix de conception, au-dessus des moyennes trouvées :
+[32,90 €](https://www.moneyvox.fr/actu/41436/immobilier-les-charges-de-copropriete-a-32,90-euros-par-an-par-m2-assure-a-paris)
+(FNAIM, non daté) et
+[45 à 55 €](https://homeselect.paris/blog/charges-copropriete-guide-acheteur/) (professionnel). Ces
+chiffres proviennent d'extraits de recherche et servent seulement d'ordre de grandeur.
+
+## 8. Hébergement
+
+**Decision**: tout ordinateur Linux allumé en continu convient, chez un utilisateur ou loué. Le choix
+se fait au moment de l'installation.
+
+**Coût**: données et bibliothèques gratuites. Le prix d'une machine louée n'a pas été vérifié. Aucun
+service payant n'est requis par la conception.

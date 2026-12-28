@@ -14,7 +14,7 @@
 ## Requirement Completeness
 
 - [x] No [NEEDS CLARIFICATION] markers remain
-- [ ] Requirements are testable and unambiguous
+- [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
@@ -32,4 +32,4 @@
 ## Notes
 
 - Telegram est cité car la constitution l'impose comme interface ; ce n'est pas un choix technique.
-- Le seuil de « charges élevées » (FR-010) reste à chiffrer avec `/speckit-clarify` ou dans le plan.
+- Le seuil de « charges élevées » (FR-010) est fixé à 60 €/m² par an pendant le plan ; il est modifiable.

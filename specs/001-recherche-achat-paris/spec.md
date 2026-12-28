@@ -93,7 +93,8 @@ vérifier les fourchettes, les calculs et les sources affichés.
 - **Même bien publié plusieurs fois** : le présenter une seule fois, avec ses différents liens, si le
   rapprochement est fiable ; sinon, garder les annonces séparées.
 - **Source indisponible** : présenter les résultats des autres sources et nommer celle qui manque.
-- **Annonce retirée** : ne plus la présenter comme disponible.
+- **Annonce retirée** : l'agent ne peut pas toujours le savoir. Il MUST afficher la date de dernière
+  réception et ne plus présenter une annonce qui n'a pas été reçue de nouveau depuis 30 jours.
 - **Trop de résultats** : présenter les plus pertinents et permettre d'afficher la suite.
 - **Recherche relancée pendant une recherche en cours** : ne pas la lancer deux fois.
 - **Modification des critères** : l'appliquer dès la recherche ou le résumé suivant.
@@ -117,7 +118,8 @@ vérifier les fourchettes, les calculs et les sources affichés.
 
 **Recherche et présentation**
 
-- **FR-006**: Les utilisateurs MUST pouvoir lancer une recherche à tout moment par une commande.
+- **FR-006**: Les utilisateurs MUST pouvoir lancer une recherche à tout moment par une commande. Elle
+  porte sur les annonces déjà reçues des sources, y compris celles arrivées depuis le dernier relevé.
 - **FR-007**: L'agent MUST limiter les résultats aux biens à vendre situés dans Paris.
 - **FR-008**: Chaque bien MUST afficher prix, surface, prix au m², arrondissement, pièces, étage,
   ascenseur, classe énergétique, source, date de collecte et lien.
@@ -125,7 +127,7 @@ vérifier les fourchettes, les calculs et les sources affichés.
   balcon, jardin, dernier étage, ascenseur, vue dégagée, cave et stationnement.
 - **FR-010**: Chaque bien MUST comporter une rubrique « Points de vigilance » signalant notamment :
   étage élevé (à partir du 5e) sans ascenseur, rez-de-chaussée, travaux, mauvaise classe énergétique
-  (E, F ou G), charges élevées, bien déjà loué, viager et surface inférieure à 9 m².
+  (E, F ou G), charges élevées (plus de 60 €/m² par an, seuil modifiable), bien déjà loué, viager et surface inférieure à 9 m².
 - **FR-011**: Les atouts et points de vigilance MUST provenir d'informations présentes dans
   l'annonce ; l'agent MUST NOT les supposer.
 - **FR-012**: L'agent MUST reconnaître les annonces déjà présentées à chaque utilisateur.
@@ -134,7 +136,8 @@ vérifier les fourchettes, les calculs et les sources affichés.
 
 - **FR-013**: Les utilisateurs MUST pouvoir activer, suspendre et programmer l'heure de leur résumé.
 - **FR-014**: Le résumé MUST contenir uniquement les nouveautés et les changements importants :
-  modification de prix ou retour en vente.
+  modification de prix, ou annonce reçue de nouveau après au moins 30 jours d'absence (retour en vente
+  possible, à présenter comme tel).
 
 **Analyse**
 
@@ -187,7 +190,8 @@ vérifier les fourchettes, les calculs et les sources affichés.
   distincte.
 - Le rendement net, la fiscalité et le financement sont hors périmètre de cette version.
 - « Paris » désigne les 20 arrondissements ; la petite couronne est hors périmètre.
-- La couverture du marché dépend des sources dont les conditions permettent l'utilisation. Leur
-  disponibilité MUST être vérifiée au début du plan, car elle conditionne tout le projet.
+- La couverture du marché dépend des alertes e-mail officielles que les utilisateurs créent sur chaque
+  site. L'agent ne lit aucun site d'annonces directement : les conditions vérifiées pendant le plan
+  l'interdisent ou ne l'autorisent pas clairement.
 - Les règles de location (classe énergétique, encadrement des loyers) évoluent et MUST être vérifiées
   auprès de sources officielles pendant le plan.
