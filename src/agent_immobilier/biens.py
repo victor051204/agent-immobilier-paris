@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from urllib.parse import urlsplit
@@ -278,6 +279,13 @@ def selectionner(biens, criteres):
     evalues = [(evaluer(b, criteres), b) for b in biens]
     gardes = [(e.remplis, b) for e, b in evalues if not e.ecarte_par]
     return [b for _, b in sorted(gardes, key=lambda x: -x[0])]
+
+
+def criteres_bloquants(biens, criteres):
+    """(critères qui écartent le plus de biens, nombre de biens écartés par chacun)."""
+    compte = Counter(nom for b in biens for nom in evaluer(b, criteres).ecarte_par)
+    maximum = max(compte.values(), default=0)
+    return [nom for nom, n in compte.items() if n == maximum], maximum
 
 
 # --- Rapprochement et visibilité ---

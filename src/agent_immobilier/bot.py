@@ -1,4 +1,4 @@
-"""Conversation Telegram : accès, critères et ajout d'une annonce collée."""
+"""Conversation Telegram : accès, critères, recherche et ajout d'une annonce collée."""
 
 import logging
 import secrets
@@ -24,10 +24,12 @@ from .extraction.commun import extraire, extraire_lien
 journal = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
 TAILLE_MAX = 30_000
+PAGE = 5
 
 AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 
 /criteres : voir et régler tes critères
+/recherche : voir les biens qui correspondent à tes critères
 /ajouter : coller une annonce pour l'analyser et la garder
 /fin : terminer le collage
 /annuler : abandonner la saisie en cours
@@ -35,7 +37,9 @@ AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 
 Je n'ouvre aucun lien et je ne contacte personne."""
 
-EXPIRE = "Ce bouton a expiré. Recommence avec /ajouter ou /criteres."
+EXPIRE = "Ce bouton a expiré. Recommence avec /recherche, /ajouter ou /criteres."
+AJOUT_EN_COURS = "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler."
+BUDGET = "budget maximum"
 PAS_COMPRIS = "Je n'ai pas compris. "
 
 EXEMPLES_CRITERES = {
@@ -104,6 +108,36 @@ def decrire(f, seuil_charges):
     return "\n".join(lignes)
 
 
+def _jour(date):
+    return f"{date.astimezone(PARIS):%d/%m/%Y}"
+
+
+def presenter(bien, criteres, seuil_charges):
+    """Bien enregistré, avec son numéro, ses critères à vérifier, ses sources et ses liens."""
+    avis = biens.evaluer(bien, criteres)
+    lignes = [f"#{bien.id} · " + decrire(bien, seuil_charges)]
+    if avis.ecarte_par:
+        lignes.append(f"Hors de tes critères : {', '.join(avis.ecarte_par)}")
+    if avis.a_verifier:
+        lignes.append(f"À vérifier : {', '.join(avis.a_verifier)}")
+    for a in bien.annonces:
+        recue = "" if a.source == biens.SOURCE_MANUELLE else "reçue "
+        lignes.append(f"Source : {a.source}, {recue}le {_jour(a.derniere_reception)}")
+        if a.lien:
+            lignes.append(a.lien)
+    return "\n".join(lignes)
+
+
+def _deja_vu(bien, precedente):
+    if precedente is None:
+        return "Nouveau pour toi"
+    texte = f"Déjà présenté le {_jour(datetime.fromisoformat(precedente['date']))}"
+    ancien = precedente["prix_presente"]
+    if ancien and bien.prix and ancien != bien.prix:
+        texte += f" · prix passé de {_nombre(ancien)} € à {_nombre(bien.prix)} €"
+    return texte
+
+
 def _afficher_critere(nom, valeur):
     match nom:
         case "budget maximum":
@@ -131,8 +165,11 @@ def _clavier(boutons, colonnes=2):
 
 
 class Conversation:
-    def __init__(self, reglages, stockage, horloge):
+    def __init__(self, reglages, stockage, horloge, releve):
         self.reglages, self.stockage, self.horloge = reglages, stockage, horloge
+        self.releve = releve  # renvoie les noms des sources en échec
+        self.en_recherche = set()
+        self.suites = {}  # personne -> (jeton du bouton, numéros restant à montrer)
 
     async def controler_acces(self, update, context):
         """Ignore en silence tout ce qui ne vient pas d'une personne autorisée, en privé."""
@@ -177,7 +214,7 @@ class Conversation:
 
     async def criteres(self, update, context):
         if "ajout" in context.user_data:
-            await self._dire(update, "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler.")
+            await self._dire(update, AJOUT_EN_COURS)
             return
         context.user_data.clear()
         await self._menu_criteres(update)
@@ -190,7 +227,7 @@ class Conversation:
             etat = f"{_afficher_critere(nom, c.valeur)} ({c.niveau})" if c else "non réglé"
             lignes.append(f"{nom.capitalize()} : {etat}")
         boutons = [(nom.capitalize(), f"critere:{i}") for i, nom in enumerate(biens.CRITERES)]
-        await self._dire(update, "\n".join([*lignes, "", "Touche un critère pour le modifier."]), _clavier(boutons))
+        await self._dire(update, "\n".join([*lignes, "", "Touche un critère pour le modifier, ou lance /recherche."]), _clavier(boutons))
 
     async def _recevoir_critere(self, update, etat):
         nom = etat["nom"]
@@ -213,7 +250,7 @@ class Conversation:
         action, numero, *reste = update.callback_query.data.split(":")
         nom, uid = biens.CRITERES[int(numero)], update.effective_user.id
         if "ajout" in context.user_data:
-            await self._dire(update, "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler.")
+            await self._dire(update, AJOUT_EN_COURS)
             return
         if action == "critere":
             context.user_data["critere"] = {"nom": nom, "valeur": None}
@@ -234,6 +271,92 @@ class Conversation:
             self.stockage.definir_critere(uid, nom, etat["valeur"], reste[0])
         context.user_data.pop("critere", None)
         await self._menu_criteres(update)
+
+    # Recherche
+
+    async def recherche(self, update, context):
+        uid = update.effective_user.id
+        if "ajout" in context.user_data:
+            await self._dire(update, AJOUT_EN_COURS)
+            return
+        if uid in self.en_recherche:
+            await self._dire(update, "Une recherche est déjà en cours. Attends ses résultats.")
+            return
+        context.user_data.clear()
+        if BUDGET not in self.stockage.criteres(uid):
+            context.user_data["critere"] = {"nom": BUDGET, "valeur": None}
+            await self._dire(update, f"Avant de chercher, quel est ton budget maximum ?\n{EXEMPLES_CRITERES[BUDGET]}")
+            return
+        self.en_recherche.add(uid)
+        try:
+            await self._chercher(update, uid)
+        except Exception:
+            await self._dire(update, "La recherche a rencontré un problème. Réessaie avec /recherche.")
+            raise
+        finally:
+            self.en_recherche.discard(uid)
+
+    async def _chercher(self, update, uid):
+        self.suites.pop(uid, None)
+        echecs = await self.releve() if self.releve else []
+        if echecs:
+            await self._dire(
+                update, f"Relevé impossible pour : {', '.join(echecs)}. Je réponds avec les annonces déjà connues."
+            )
+        criteres = self.stockage.criteres(uid)
+        connus = biens.visibles(self.stockage, uid, self.horloge())
+        trouves = biens.selectionner(connus, criteres)
+        if not connus:
+            await self._dire(
+                update, f"Je n'ai aucune annonce de moins de {biens.JOURS_ACTIVE} jours. Ajoutes-en une avec /ajouter."
+            )
+        elif not trouves:
+            noms, nombre = biens.criteres_bloquants(connus, criteres)
+            await self._dire(
+                update,
+                "Aucun bien ne correspond à tes critères indispensables.\n"
+                f"Ce qui en écarte le plus : {', '.join(noms)} ({nombre} sur {len(connus)}).\n"
+                "Pour l'assouplir : /criteres",
+            )
+        else:
+            n = len(trouves)
+            await self._dire(
+                update,
+                "1 bien correspond à tes critères."
+                if n == 1
+                else f"{n} biens correspondent à tes critères, les plus pertinents d'abord.",
+            )
+            await self._montrer(update, uid, trouves, criteres)
+
+    async def _montrer(self, update, uid, trouves, criteres):
+        for bien in trouves[:PAGE]:
+            vu = _deja_vu(bien, self.stockage.derniere_presentation(uid, bien.id))
+            await self._dire(update, f"{presenter(bien, criteres, self.reglages.seuil_charges)}\n{vu}")
+            self.stockage.noter_presentation(uid, bien.id, bien.prix, self.horloge())
+        if reste := [b.id for b in trouves[PAGE:]]:
+            jeton = secrets.token_hex(3)
+            self.suites[uid] = (jeton, reste)
+            pluriel = "s" if len(reste) > 1 else ""
+            await self._dire(
+                update, f"Encore {len(reste)} bien{pluriel} à voir.", _clavier([("Voir la suite", f"suite:{jeton}")])
+            )
+
+    async def bouton_suite(self, update, context):
+        await update.callback_query.answer()
+        uid = update.effective_user.id
+        jeton, reste = self.suites.get(uid, (None, []))
+        if update.callback_query.data != f"suite:{jeton}":
+            await self._dire(update, EXPIRE)
+            return
+        del self.suites[uid]
+        # Les critères ou les annonces ont pu changer depuis la page précédente.
+        criteres = self.stockage.criteres(uid)
+        actuels = biens.selectionner(biens.visibles(self.stockage, uid, self.horloge()), criteres)
+        trouves = [b for b in actuels if b.id in reste]
+        if trouves:
+            await self._montrer(update, uid, trouves, criteres)
+        else:
+            await self._dire(update, "Les biens restants ne correspondent plus. Relance /recherche.")
 
     # Ajout d'une annonce
 
@@ -338,21 +461,13 @@ class Conversation:
         context.user_data.clear()
         bien = next(b for b in self.stockage.biens(ajoute_par=uid) if b.id == numero)
         self.stockage.noter_presentation(uid, numero, bien.prix, maintenant)
-        avis = biens.evaluer(bien, self.stockage.criteres(uid))
-        lignes = [
+        titre = (
             "Bien enregistré. Toi seul peux le voir."
             if nouveau
-            else "Tu avais déjà ajouté ce bien : il est mis à jour.",
-            "",
-            f"#{numero} · " + decrire(bien, self.reglages.seuil_charges),
-        ]
-        if avis.ecarte_par:
-            lignes.append(f"Hors de tes critères : {', '.join(avis.ecarte_par)}")
-        if avis.a_verifier:
-            lignes.append(f"À vérifier : {', '.join(avis.a_verifier)}")
-        lignes.append(f"Source : {biens.SOURCE_MANUELLE}, le {maintenant.astimezone(PARIS):%d/%m/%Y}")
-        lignes += [a.lien for a in bien.annonces if a.lien]
-        await self._dire(update, "\n".join(lignes))
+            else "Tu avais déjà ajouté ce bien : il est mis à jour."
+        )
+        fiche = presenter(bien, self.stockage.criteres(uid), self.reglages.seuil_charges)
+        await self._dire(update, f"{titre}\n\n{fiche}")
 
 
 async def signaler_erreur(update, context):
@@ -360,7 +475,7 @@ async def signaler_erreur(update, context):
     journal.error("Erreur pendant un échange : %s", type(context.error).__name__)
 
 
-def creer_application(reglages, stockage, requete=None, horloge=None):
+def creer_application(reglages, stockage, requete=None, horloge=None, releve=None):
     constructeur = (
         Application.builder()
         .token(reglages.jeton)
@@ -369,16 +484,19 @@ def creer_application(reglages, stockage, requete=None, horloge=None):
     if requete:
         constructeur = constructeur.request(requete).get_updates_request(requete)
     application = constructeur.build()
-    c = Conversation(reglages, stockage, horloge or (lambda: datetime.now(UTC)))
+    c = Conversation(reglages, stockage, horloge or (lambda: datetime.now(UTC)), releve)
     application.add_handler(TypeHandler(Update, c.controler_acces), group=-1)
     application.add_handlers(
         [
             CommandHandler(["start", "aide"], c.aide),
             CommandHandler("criteres", c.criteres),
+            # En tâche de fond, pour que le bot réponde aux autres pendant le relevé.
+            CommandHandler("recherche", c.recherche, block=False),
             CommandHandler("ajouter", c.ajouter),
             CommandHandler("fin", c.fin),
             CommandHandler("annuler", c.annuler),
             CallbackQueryHandler(c.bouton_critere, r"^(critere|niveau|effacer):"),
+            CallbackQueryHandler(c.bouton_suite, r"^suite:"),
             CallbackQueryHandler(c.bouton_ajout, r"^ajout:"),
             MessageHandler(filters.COMMAND, c.aide),
             MessageHandler(filters.TEXT, c.texte),

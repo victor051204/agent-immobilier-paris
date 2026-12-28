@@ -68,8 +68,10 @@ class FauxTelegram:
         self.requete = FausseRequete()
         self.boucle = asyncio.new_event_loop()
         reglages = Reglages(jeton="1:test", utilisateurs=frozenset({ALICE, BOB}))
+        self.maintenant = datetime(2026, 12, 28, 12, tzinfo=UTC)
+        self.sources_en_echec, self.releves = [], 0
         self.application = creer_application(
-            reglages, stockage, requete=self.requete, horloge=lambda: datetime(2026, 12, 28, 12, tzinfo=UTC)
+            reglages, stockage, requete=self.requete, horloge=lambda: self.maintenant, releve=self._relever
         )
         self.boucle.run_until_complete(self.application.initialize())
         self.numero = 0
@@ -82,11 +84,24 @@ class FauxTelegram:
     def envois(self):
         return self.requete.envois
 
-    def _traiter(self, contenu):
-        self.numero += 1
-        avant = len(self.envois)
-        update = Update.de_json({"update_id": self.numero, **contenu}, self.application.bot)
-        self.boucle.run_until_complete(self.application.process_update(update))
+    async def _relever(self):
+        self.releves += 1
+        await asyncio.sleep(0.01)
+        return self.sources_en_echec
+
+    async def _passer(self, updates):
+        for update in updates:
+            await self.application.process_update(update)
+        # Les recherches tournent en tâche de fond : attendre leur fin.
+        # Leurs erreurs sont déjà traitées par le gestionnaire d'erreurs du bot.
+        await asyncio.gather(*(asyncio.all_tasks() - {asyncio.current_task()}), return_exceptions=True)
+
+    def _traiter(self, *contenus):
+        avant, updates = len(self.envois), []
+        for contenu in contenus:
+            self.numero += 1
+            updates.append(Update.de_json({"update_id": self.numero, **contenu}, self.application.bot))
+        self.boucle.run_until_complete(self._passer(updates))
         return "\n".join(d["text"] for a, d in self.envois[avant:] if a in ("sendMessage", "editMessageText"))
 
     def _message(self, texte, qui, chat):
@@ -103,6 +118,10 @@ class FauxTelegram:
 
     def ecrire(self, texte, qui=ALICE, chat=None, genre="message"):
         return self._traiter({genre: self._message(texte, qui, chat)})
+
+    def ecrire_ensemble(self, *messages):
+        """Messages (texte, personne) reçus sans attendre la fin du traitement du premier."""
+        return self._traiter(*({"message": self._message(texte, qui, None)} for texte, qui in messages))
 
     def toucher(self, donnee, qui=ALICE, chat=None):
         """Appuie sur un bouton à partir de sa donnée brute."""

@@ -2,8 +2,10 @@
 
 Agent Telegram privé pour chercher un bien à acheter à Paris. Il ne contacte jamais personne.
 
-Premier essai disponible : régler ses critères (`/criteres`) et coller une annonce (`/ajouter`, puis
-`/fin`). La recherche, le résumé journalier et l'analyse ne sont pas encore codés.
+Disponible : régler ses critères (`/criteres`), coller une annonce (`/ajouter`, puis `/fin`) et
+retrouver les biens qui correspondent (`/recherche`). Pour l'instant, la recherche porte seulement sur
+les annonces collées à la main. La lecture des alertes e-mail, le résumé journalier et l'analyse ne
+sont pas encore codés.
 
 ## Démarrer
 

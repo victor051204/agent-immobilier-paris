@@ -58,8 +58,8 @@ biens conformes, avec atouts, vigilances et informations manquantes.
 
 ### Étape B : recherche
 
-- [ ] T020 [P] [US1] Tester `/recherche` dans `tests/test_bot_recherche.py` : budget absent, pages de 5, aucun résultat, recherche déjà en cours, source en échec, texte échappé (FR-006, FR-008)
-- [ ] T021 [US1] Programmer l'affichage d'un bien et `/recherche` sur les biens connus dans `src/agent_immobilier/bot.py`, selon `contracts/commandes-telegram.md`
+- [X] T020 [P] [US1] Tester `/recherche` dans `tests/test_bot_recherche.py` : budget absent, pages de 5, aucun résultat, recherche déjà en cours, source en échec, texte échappé (FR-006, FR-008)
+- [X] T021 [US1] Programmer l'affichage d'un bien et `/recherche` sur les biens connus dans `src/agent_immobilier/bot.py`, selon `contracts/commandes-telegram.md`
 
 **Point de contrôle B** : les biens ajoutés à la main sont retrouvés par `/recherche`.
 
