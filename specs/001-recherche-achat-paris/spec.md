@@ -124,7 +124,7 @@ vérifier les fourchettes, les calculs et les sources affichés.
 - **FR-009**: Chaque bien MUST comporter une rubrique « Atouts » signalant notamment : terrasse,
   balcon, jardin, dernier étage, ascenseur, vue dégagée, cave et stationnement.
 - **FR-010**: Chaque bien MUST comporter une rubrique « Points de vigilance » signalant notamment :
-  étage élevé (à partir du 3e) sans ascenseur, rez-de-chaussée, travaux, mauvaise classe énergétique
+  étage élevé (à partir du 5e) sans ascenseur, rez-de-chaussée, travaux, mauvaise classe énergétique
   (E, F ou G), charges élevées, bien déjà loué, viager et surface inférieure à 9 m².
 - **FR-011**: Les atouts et points de vigilance MUST provenir d'informations présentes dans
   l'annonce ; l'agent MUST NOT les supposer.
