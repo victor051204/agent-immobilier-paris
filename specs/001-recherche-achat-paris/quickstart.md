@@ -1,6 +1,6 @@
 # Quickstart: valider la première version
 
-Commandes codées : `/start`, `/aide`, `/criteres`, `/recherche`, `/resume`, `/ajouter`, `/fin` et `/annuler`.
+Commandes codées : `/start`, `/aide`, `/criteres`, `/recherche`, `/resume`, `/analyse`, `/ajouter`, `/fin` et `/annuler`.
 `/recherche` et `/resume` portent seulement sur les annonces collées à la main. Pour ces commandes, le jeton du bot et un identifiant Telegram suffisent ; le démarrage est décrit dans le
 [README](../../README.md). La boîte e-mail et les autres essais ci-dessous attendent les étapes suivantes.
 

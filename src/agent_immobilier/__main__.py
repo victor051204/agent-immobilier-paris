@@ -1,4 +1,7 @@
-"""Démarrage : python -m agent_immobilier"""
+"""Démarrage : python -m agent_immobilier
+
+Données de marché, à la main : python -m agent_immobilier marche
+"""
 
 import asyncio
 import logging
@@ -9,6 +12,7 @@ from telegram.error import InvalidToken
 
 from .bot import creer_application
 from .config import ErreurReglage, lire_reglages
+from .marche import mettre_a_jour
 from .stockage import Stockage
 
 
@@ -51,7 +55,9 @@ def programmer_resumes(application):
     application.post_init, application.post_stop = demarrer, arreter
 
 
-def main():
+def main(arguments=()):
+    if arguments and list(arguments) != ["marche"]:
+        return "Commande inconnue. Seule commande possible : marche"
     try:
         reglages = lire_reglages(os.environ)
     except ErreurReglage as erreur:
@@ -64,6 +70,8 @@ def main():
 
     stockage = Stockage(reglages.chemin_base)
     try:
+        if arguments:
+            return mettre_a_jour(stockage)
         application = creer_application(reglages, stockage)
         programmer_resumes(application)
         application.run_polling(allowed_updates=["message", "callback_query"], bootstrap_retries=-1)
@@ -74,4 +82,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

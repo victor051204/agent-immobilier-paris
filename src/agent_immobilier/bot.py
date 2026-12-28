@@ -1,4 +1,4 @@
-"""Conversation Telegram : accès, critères, recherche, résumé journalier et ajout d'une annonce."""
+"""Conversation Telegram : accès, critères, recherche, résumé journalier, analyse et ajout d'une annonce."""
 
 import logging
 import re
@@ -22,6 +22,7 @@ from telegram.ext import (
 
 from . import biens
 from .extraction.commun import extraire, extraire_lien
+from .marche import analyser
 
 journal = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
@@ -33,7 +34,8 @@ AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 /criteres : voir et régler tes critères
 /recherche : voir les biens qui correspondent à tes critères
 /resume : recevoir chaque jour les nouveautés, à l'heure de ton choix
-/ajouter : coller une annonce pour l'analyser et la garder
+/analyse : estimer le prix, le loyer et le rendement d'un bien, par exemple /analyse 12
+/ajouter : coller une annonce pour l'enregistrer
 /fin : terminer le collage
 /annuler : abandonner la saisie en cours
 /aide : revoir ce message
@@ -397,6 +399,19 @@ class Conversation:
 
     # Résumé journalier
 
+    async def analyse(self, update, context):
+        uid, saisie = update.effective_user.id, " ".join(context.args).lstrip("# ")
+        if not re.fullmatch(r"[0-9]{1,9}", saisie):
+            await self._dire(update, "Indique le numéro du bien, par exemple /analyse 12.")
+            return
+        # Même réponse pour un bien absent et pour celui ajouté par quelqu'un d'autre.
+        for bien in self.stockage.biens():
+            if bien.id == int(saisie) and bien.ajoute_par in (None, uid):
+                texte = analyser(bien, self.stockage, self.horloge().astimezone(PARIS).date())
+                await self._dire(update, texte)
+                return
+        await self._dire(update, f"Je ne trouve pas de bien #{saisie}. Les numéros sont dans /recherche.")
+
     async def resume(self, update, context):
         uid, saisie = update.effective_user.id, " ".join(context.args)
         if not saisie:
@@ -604,6 +619,7 @@ def creer_application(reglages, stockage, requete=None, horloge=None, releve=Non
             # En tâche de fond, pour que le bot réponde aux autres pendant le relevé.
             CommandHandler("recherche", c.recherche, block=False),
             CommandHandler("resume", c.resume),
+            CommandHandler("analyse", c.analyse),
             CommandHandler("ajouter", c.ajouter),
             CommandHandler("fin", c.fin),
             CommandHandler("annuler", c.annuler),

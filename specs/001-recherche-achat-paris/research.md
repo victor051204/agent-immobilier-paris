@@ -67,7 +67,10 @@ l'agent répond que les données sont insuffisantes.
 - [fichier de loyerconforme.com](https://www.data.gouv.fr/datasets/encadrement-des-loyers-loyers-de-reference-de-toutes-les-villes-encadrees-depuis-2019),
   ODbL, tiers, valeurs du 1er juillet 2026 au 30 juin 2027. Ses valeurs 2026 doivent être comparées à
   [l'arrêté publié par la DRIHL](https://www.drihl.ile-de-france.developpement-durable.gouv.fr/renouvellement-2026-de-l-arrete-annuel-d-a1512.html)
-  avant usage ; ce contrôle n'est pas encore fait.
+  avant usage. **Contrôle fait le 28 décembre 2026** : les 2 560 loyers (référence et majoré) sont
+  identiques à ceux des 32 fichiers de la
+  [carte officielle de l'État](http://www.referenceloyer.drihl.ile-de-france.developpement-durable.gouv.fr/paris/).
+  L'import refuse toute valeur différente grâce à une empreinte. À refaire chaque année.
 
 **Méthode**: selon le nombre de pièces, vide ou meublé. Si le quartier ou l'époque de construction
 manque, la fourchette couvre toutes les valeurs possibles de l'arrondissement. L'agent précise que
@@ -94,8 +97,16 @@ Source : [Service-public](https://www.service-public.gouv.fr/particuliers/actual
 Le [ministère](https://www.ecologie.gouv.fr/politiques-publiques/interdiction-location-gel-loyers-passoires-energetiques)
 donne le même calendrier et indique le gel des loyers des classes F et G.
 
-La durée de l'encadrement des loyers à Paris reste à confirmer auprès d'une source officielle avant
-d'être affichée.
+**À surveiller** (28 décembre 2026) : le calendrier reste en vigueur, mais sa suppression ou son
+assouplissement est débattu au Parlement, avec un examen annoncé au Sénat en janvier 2027
+([MeilleursAgents](https://edito.meilleursagents.com/conseils-d-experts/louer/interdiction-de-louer-passoires-thermiques-dpe-reste-t-obligatoire-article),
+[PAP](https://www.pap.fr/actualites/interdiction-de-louer-cest-fini-les-passoires-thermiques-de-retour-sur-le-marche/a32630) ;
+sources de presse). L'analyse l'indique. Mettre à jour `INTERDICTION_DPE` et `DEBAT_DPE` après le vote.
+
+**Encadrement des loyers à Paris** : prolongé de deux ans par la loi n° 2026-1072 du 21 novembre 2026.
+Les loyers de référence actuels valent jusqu'au 30 juin 2027, montants inchangés
+([communiqué de la DRIHL du 26 novembre 2026](https://www.drihl.ile-de-france.developpement-durable.gouv.fr/IMG/pdf/20261126_-_cp_prolongation_encadrement_loyers_paris.pdf)).
+La date de fin exacte du dispositif n'est donnée que par la presse : elle n'est pas affichée.
 
 ## 7. Charges élevées
 

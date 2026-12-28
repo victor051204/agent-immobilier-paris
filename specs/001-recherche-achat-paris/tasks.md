@@ -97,15 +97,15 @@ choisie et ne répète pas les biens inchangés.
 **Test indépendant** : avec un petit jeu de ventes et de loyers fictifs, `/analyse` donne les
 fourchettes attendues et refuse d'estimer si les données manquent.
 
-- [ ] T034 [P] [US3] Tester sélection des ventes, quartiles, refus sous 20 ventes, loyers, rendement avec 8 % de frais et dates DPE dans `tests/test_marche.py` (FR-016 à FR-018)
-- [ ] T035 [P] [US3] Tester `/analyse` dans `tests/test_bot_analyse.py` : donnée manquante, bien privé d'un autre, méthode, période et mention obligatoires (FR-015, FR-019, SC-006)
-- [ ] T036 [US3] Ajouter les tables Vente DVF et Loyer de référence dans `src/agent_immobilier/stockage.py`, selon ces deux sections de `data-model.md`
-- [ ] T037 [US3] Importer les ventes DVF, sans adresse ni identifiant et par remplacement complet, dans `src/agent_immobilier/marche.py`
-- [ ] T038 [US3] ⛔ Attend la vérification avec l'arrêté officiel : confirmer les loyers 2026 et la date de fin de l'encadrement, puis noter le résultat dans `specs/001-recherche-achat-paris/research.md`
-- [ ] T039 [US3] Importer les loyers de référence vérifiés dans `src/agent_immobilier/marche.py` (après T038)
-- [ ] T040 [US3] Calculer fourchettes, rendement et règles DPE dans `src/agent_immobilier/marche.py`, selon `research.md`
-- [ ] T041 [US3] Ajouter la commande manuelle de mise à jour du marché dans `src/agent_immobilier/__main__.py`
-- [ ] T042 [US3] Programmer `/analyse <numéro>` dans `src/agent_immobilier/bot.py`, selon `contracts/commandes-telegram.md`
+- [X] T034 [P] [US3] Tester sélection des ventes, quartiles, refus sous 20 ventes, loyers, rendement avec 8 % de frais et dates DPE dans `tests/test_marche.py` (FR-016 à FR-018)
+- [X] T035 [P] [US3] Tester `/analyse` dans `tests/test_bot_analyse.py` : donnée manquante, bien privé d'un autre, méthode, période et mention obligatoires (FR-015, FR-019, SC-006)
+- [X] T036 [US3] Ajouter les tables Vente DVF et Loyer de référence dans `src/agent_immobilier/stockage.py`, selon ces deux sections de `data-model.md`
+- [X] T037 [US3] Importer les ventes DVF, sans adresse ni identifiant et par remplacement complet, dans `src/agent_immobilier/marche.py`
+- [X] T038 [US3] Confirmer les loyers 2026 et la date de fin de l'encadrement, puis noter le résultat dans `specs/001-recherche-achat-paris/research.md`
+- [X] T039 [US3] Importer les loyers de référence vérifiés dans `src/agent_immobilier/marche.py` (après T038)
+- [X] T040 [US3] Calculer fourchettes, rendement et règles DPE dans `src/agent_immobilier/marche.py`, selon `research.md`
+- [X] T041 [US3] Ajouter la commande manuelle de mise à jour du marché dans `src/agent_immobilier/__main__.py`
+- [X] T042 [US3] Programmer `/analyse <numéro>` dans `src/agent_immobilier/bot.py`, selon `contracts/commandes-telegram.md`
 
 **Point de contrôle** : chaque estimation affiche fourchette, méthode, sources, période et calcul.
 

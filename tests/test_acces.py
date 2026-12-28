@@ -2,7 +2,7 @@ import pytest
 from conftest import ALICE, INCONNU
 
 GROUPE = {"id": -5, "type": "group", "title": "G"}
-MESSAGES = ["/start", "/aide", "/criteres", "/recherche", "/resume", "/ajouter", "/fin", "/annuler", "bonjour"]
+MESSAGES = ["/start", "/aide", "/criteres", "/recherche", "/resume", "/analyse 1", "/ajouter", "/fin", "/annuler", "bonjour"]
 
 
 @pytest.mark.parametrize("texte", MESSAGES)
@@ -30,6 +30,5 @@ def test_message_modifie_ignore(telegram):
 
 def test_autorise_recoit_l_aide_des_commandes_disponibles(telegram):
     texte = telegram.ecrire("/start")
-    assert all(c in texte for c in ("/criteres", "/recherche", "/resume", "/ajouter"))
-    assert "/analyse" not in texte
+    assert all(c in texte for c in ("/criteres", "/recherche", "/resume", "/analyse", "/ajouter"))
     assert telegram.ecrire("/aide") == texte

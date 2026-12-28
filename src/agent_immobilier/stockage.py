@@ -59,6 +59,24 @@ CREATE TABLE IF NOT EXISTS presentation (
     prix_presente INTEGER,
     date TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS vente (
+    date TEXT NOT NULL,
+    prix REAL NOT NULL,
+    surface REAL NOT NULL,
+    pieces INTEGER,
+    arrondissement INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS loyer (
+    debut TEXT NOT NULL,
+    fin TEXT NOT NULL,
+    quartier INTEGER NOT NULL,
+    arrondissement INTEGER NOT NULL,
+    pieces INTEGER NOT NULL,
+    epoque TEXT NOT NULL,
+    meuble INTEGER NOT NULL,
+    reference REAL NOT NULL,
+    majore REAL NOT NULL
+);
 """
 
 # Colonnes ajoutées après la première version, absentes des bases déjà créées.
@@ -227,6 +245,34 @@ class Stockage:
 
     def noter_presentation(self, uid, bien_id, prix, date):
         self.connexion.execute("INSERT INTO presentation VALUES (?, ?, ?, ?)", (uid, bien_id, prix, _texte(date)))
+
+    # --- Marché ---
+
+    def remplacer_ventes(self, ventes):
+        with self.transaction():
+            self.connexion.execute("DELETE FROM vente")
+            self.connexion.executemany("INSERT INTO vente VALUES (?, ?, ?, ?, ?)", ventes)
+
+    def remplacer_loyers(self, loyers):
+        with self.transaction():
+            self.connexion.execute("DELETE FROM loyer")
+            self.connexion.executemany("INSERT INTO loyer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", loyers)
+
+    def ventes(self, arrondissement, surface_min, surface_max):
+        return self.connexion.execute(
+            "SELECT * FROM vente WHERE arrondissement = ? AND surface BETWEEN ? AND ?",
+            (arrondissement, surface_min, surface_max),
+        ).fetchall()
+
+    def periode_ventes(self):
+        """Première et dernière dates de toutes les ventes importées, ou (None, None)."""
+        return tuple(self.connexion.execute("SELECT min(date), max(date) FROM vente").fetchone())
+
+    def loyers(self, arrondissement, jour):
+        return self.connexion.execute(
+            "SELECT * FROM loyer WHERE arrondissement = ? AND ? BETWEEN debut AND fin",
+            (arrondissement, jour.isoformat()),
+        ).fetchall()
 
     def derniere_presentation(self, uid, bien_id):
         return self.connexion.execute(

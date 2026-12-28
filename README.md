@@ -4,8 +4,9 @@ Agent Telegram privé pour chercher un bien à acheter à Paris. Il ne contacte 
 
 Disponible : régler ses critères (`/criteres`), coller une annonce (`/ajouter`, puis `/fin`),
 retrouver les biens qui correspondent (`/recherche`) et recevoir chaque jour les nouveautés
-(`/resume 08:00`, heure de Paris). Pour l'instant, la recherche et le résumé portent seulement sur les
-annonces collées à la main. La lecture des alertes e-mail et l'analyse ne sont pas encore codées.
+(`/resume 08:00`, heure de Paris), comparer un bien au marché et estimer son rendement locatif brut
+(`/analyse 12`). Pour l'instant, tout repose sur les annonces collées à la main. La lecture des alertes
+e-mail n'est pas encore codée.
 
 ## Démarrer
 
@@ -26,6 +27,21 @@ Remplir `TELEGRAM_JETON` et `TELEGRAM_UTILISATEURS` dans `.env`, sans jamais pub
 
 Le bot répond et envoie les résumés tant que ce programme tourne. S'il était arrêté à l'heure prévue,
 le résumé part au redémarrage, le même jour. Les données restent dans `donnees/`, sur cette machine.
+
+## Données de marché
+
+`/analyse` a besoin des ventes publiques (DVF) et des loyers de référence. Cette commande les télécharge
+(environ 200 Mo, quelques minutes) et n'en garde que Paris, sans adresse :
+
+```bash
+.venv/bin/python -m agent_immobilier marche
+```
+
+À relancer en mai et en novembre, après la publication des nouvelles ventes. En cas d'échec, les
+anciennes données sont gardées. Les loyers enregistrés valent jusqu'au 30 juin 2027. Sources :
+[ventes DVF](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees) et
+[loyers de référence](https://www.data.gouv.fr/datasets/encadrement-des-loyers-loyers-de-reference-de-toutes-les-villes-encadrees-depuis-2019)
+(ODbL, loyerconforme.com).
 
 ## Tests
 
