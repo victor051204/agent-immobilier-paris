@@ -17,22 +17,22 @@ Le code est dans `src/agent_immobilier/`, les tests dans `tests/`.
 
 ## Phase 1: Setup
 
-- [ ] T001 Créer `pyproject.toml` (Python ≥ 3.12, `python-telegram-bot` 22.x seule dépendance d'exécution, pytest pour les tests), `src/agent_immobilier/__init__.py` et `src/agent_immobilier/extraction/__init__.py`
-- [ ] T002 [P] Exclure `.env`, `donnees/` et les e-mails originaux dans `.gitignore`
-- [ ] T003 [P] Créer `.env.example` avec les noms des réglages seulement, sans aucune valeur réelle
-- [ ] T004 [P] Bloquer tout accès réseau pendant les tests dans `tests/conftest.py`
+- [X] T001 Créer `pyproject.toml` (Python ≥ 3.12, `python-telegram-bot` 22.x seule dépendance d'exécution, pytest pour les tests), `src/agent_immobilier/__init__.py` et `src/agent_immobilier/extraction/__init__.py`
+- [X] T002 [P] Exclure `.env`, `donnees/` et les e-mails originaux dans `.gitignore`
+- [X] T003 [P] Créer `.env.example` avec les noms des réglages seulement, sans aucune valeur réelle
+- [X] T004 [P] Bloquer tout accès réseau pendant les tests dans `tests/conftest.py`
 
 ## Phase 2: Foundational
 
 **But** : un bot qui démarre et ne répond qu'aux personnes autorisées. Bloque tous les récits.
 
-- [ ] T005 [P] Tester les réglages manquants ou invalides, sans afficher de secret, dans `tests/test_config.py`
-- [ ] T006 [P] Tester la création de la base, l'unicité des critères et la séparation entre utilisateurs dans `tests/test_stockage.py`
-- [ ] T007 [P] Tester l'absence totale de réponse aux inconnus et aux groupes, pour messages, commandes et boutons, dans `tests/test_acces.py` (FR-001, SC-007)
-- [ ] T008 Lire et valider les réglages dans `src/agent_immobilier/config.py` ; la boîte e-mail reste facultative pour permettre `/ajouter` seul
-- [ ] T009 Créer la base SQLite et les tables Utilisateur et Critère dans `src/agent_immobilier/stockage.py`, selon `data-model.md` : `Utilisateur.telegram_id`, `Utilisateur.resume_actif`, `Utilisateur.resume_heure`, `Utilisateur.dernier_resume`, `Critère.nom`, `Critère.niveau`
-- [ ] T010 Créer le bot, le contrôle d'accès placé avant toute commande, `/start` et `/aide` dans `src/agent_immobilier/bot.py` (FR-001, FR-020) ; `/aide` ne liste que les commandes déjà disponibles
-- [ ] T011 Créer le démarrage et un journal sans secret ni contenu d'annonce dans `src/agent_immobilier/__main__.py`
+- [X] T005 [P] Tester les réglages manquants ou invalides, sans afficher de secret, dans `tests/test_config.py`
+- [X] T006 [P] Tester la création de la base, l'unicité des critères et la séparation entre utilisateurs dans `tests/test_stockage.py`
+- [X] T007 [P] Tester l'absence totale de réponse aux inconnus et aux groupes, pour messages, commandes et boutons, dans `tests/test_acces.py` (FR-001, SC-007)
+- [X] T008 Lire et valider les réglages dans `src/agent_immobilier/config.py` ; la boîte e-mail reste facultative pour permettre `/ajouter` seul
+- [X] T009 Créer la base SQLite et les tables Utilisateur et Critère dans `src/agent_immobilier/stockage.py`, selon `data-model.md` : `Utilisateur.telegram_id`, `Utilisateur.resume_actif`, `Utilisateur.resume_heure`, `Utilisateur.dernier_resume`, `Critère.nom`, `Critère.niveau`
+- [X] T010 Créer le bot, le contrôle d'accès placé avant toute commande, `/start` et `/aide` dans `src/agent_immobilier/bot.py` (FR-001, FR-020) ; `/aide` ne liste que les commandes déjà disponibles
+- [X] T011 Créer le démarrage et un journal sans secret ni contenu d'annonce dans `src/agent_immobilier/__main__.py`
 
 **Point de contrôle** : `python -m pytest` passe ; le bot répond à une personne autorisée et ignore les autres.
 
@@ -45,14 +45,14 @@ biens conformes, avec atouts, vigilances et informations manquantes.
 
 ### Étape A : critères et `/ajouter`, sans boîte e-mail
 
-- [ ] T012 [P] [US1] Tester l'extraction sur des textes fictifs (étage, ascenseur, DPE, charges, négations, informations absentes) dans `tests/test_extraction_commun.py` (FR-008 à FR-011)
-- [ ] T013 [P] [US1] Tester filtrage, classement, seuils de vigilance (4e et 5e sans ascenseur, charges de 60 €/m² et au-delà), rapprochement et version privée dans `tests/test_biens.py` (FR-005, FR-007, FR-012, FR-023, SC-004)
-- [ ] T014 [P] [US1] Tester `/criteres`, `/ajouter`, `/fin`, `/annuler`, correction et confirmation dans `tests/test_bot_ajout.py` : rien d'enregistré avant confirmation, lien jamais ouvert, coordonnées non conservées (FR-003, FR-004, FR-022)
-- [ ] T015 [US1] Ajouter les tables Bien, Annonce, Prix observé et Présentation dans `src/agent_immobilier/stockage.py`, selon `data-model.md` : `Bien.id`, `Bien.prix`, `Bien.surface`, `Bien.arrondissement`, `Bien.ajoute_par`, `Bien.pieces`, `Bien.etage`, `Bien.ascenseur`, `Bien.dpe`, `Bien.charges_annuelles`, `Bien.atouts`, `Bien.vigilances`, `Annonce.source`, `Annonce.reference`
-- [ ] T016 [US1] Extraire les informations, atouts et vigilances d'un texte dans `src/agent_immobilier/extraction/commun.py`, selon `Bien.atouts` et `Bien.vigilances` de `data-model.md`
-- [ ] T017 [US1] Programmer filtrage, classement, rapprochement, état actif ou ancien et visibilité privée dans `src/agent_immobilier/biens.py`, selon `Bien.ajoute_par` et la section Annonce de `data-model.md`
-- [ ] T018 [US1] Programmer `/criteres` avec saisie guidée et niveau de chaque critère dans `src/agent_immobilier/bot.py` (FR-003 à FR-005)
-- [ ] T019 [US1] Programmer `/ajouter` dans `src/agent_immobilier/bot.py`, selon `contracts/commandes-telegram.md` (FR-022, FR-023)
+- [X] T012 [P] [US1] Tester l'extraction sur des textes fictifs (étage, ascenseur, DPE, charges, négations, informations absentes) dans `tests/test_extraction_commun.py` (FR-008 à FR-011)
+- [X] T013 [P] [US1] Tester filtrage, classement, seuils de vigilance (4e et 5e sans ascenseur, charges de 60 €/m² et au-delà), rapprochement et version privée dans `tests/test_biens.py` (FR-005, FR-007, FR-012, FR-023, SC-004)
+- [X] T014 [P] [US1] Tester `/criteres`, `/ajouter`, `/fin`, `/annuler`, correction et confirmation dans `tests/test_bot_ajout.py` : rien d'enregistré avant confirmation, lien jamais ouvert, coordonnées non conservées (FR-003, FR-004, FR-022)
+- [X] T015 [US1] Ajouter les tables Bien, Annonce, Prix observé et Présentation dans `src/agent_immobilier/stockage.py`, selon `data-model.md` : `Bien.id`, `Bien.prix`, `Bien.surface`, `Bien.arrondissement`, `Bien.ajoute_par`, `Bien.pieces`, `Bien.etage`, `Bien.ascenseur`, `Bien.dpe`, `Bien.charges_annuelles`, `Bien.mentions`, `Annonce.source`, `Annonce.reference`
+- [X] T016 [US1] Extraire les informations, atouts et vigilances d'un texte dans `src/agent_immobilier/extraction/commun.py`, selon `Bien.mentions` de `data-model.md`
+- [X] T017 [US1] Programmer filtrage, classement, rapprochement, état actif ou ancien et visibilité privée dans `src/agent_immobilier/biens.py`, selon `Bien.ajoute_par` et la section Annonce de `data-model.md`
+- [X] T018 [US1] Programmer `/criteres` avec saisie guidée et niveau de chaque critère dans `src/agent_immobilier/bot.py` (FR-003 à FR-005)
+- [X] T019 [US1] Programmer `/ajouter` dans `src/agent_immobilier/bot.py`, selon `contracts/commandes-telegram.md` (FR-022, FR-023)
 
 **Point de contrôle A** : une vraie annonce leboncoin collée dans Telegram est lue, corrigée et enregistrée.
 

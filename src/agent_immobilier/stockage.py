@@ -1,0 +1,202 @@
+"""Base SQLite. Ni texte d'annonce ni coordonnées d'annonceur n'y entrent."""
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+
+from .biens import CHAMPS, Annonce, Bien, Critere
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS utilisateur (
+    telegram_id INTEGER PRIMARY KEY,
+    resume_actif INTEGER NOT NULL DEFAULT 0,
+    resume_heure TEXT NOT NULL DEFAULT '08:00',
+    dernier_resume TEXT
+);
+CREATE TABLE IF NOT EXISTS critere (
+    telegram_id INTEGER NOT NULL REFERENCES utilisateur,
+    nom TEXT NOT NULL,
+    valeur TEXT NOT NULL,
+    niveau TEXT NOT NULL CHECK (niveau IN ('indispensable', 'souhaité')),
+    PRIMARY KEY (telegram_id, nom)
+);
+CREATE TABLE IF NOT EXISTS bien (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prix INTEGER CHECK (prix > 0),
+    surface REAL CHECK (surface > 0),
+    arrondissement INTEGER CHECK (arrondissement BETWEEN 1 AND 20),
+    pieces INTEGER,
+    etage INTEGER,
+    ascenseur INTEGER,
+    dpe TEXT,
+    charges_annuelles INTEGER,
+    mentions TEXT NOT NULL,
+    ajoute_par INTEGER
+);
+CREATE TABLE IF NOT EXISTS annonce (
+    source TEXT NOT NULL,
+    reference TEXT NOT NULL,
+    bien_id INTEGER NOT NULL REFERENCES bien,
+    lien TEXT,
+    premiere_reception TEXT NOT NULL,
+    derniere_reception TEXT NOT NULL,
+    PRIMARY KEY (source, reference)
+);
+CREATE TABLE IF NOT EXISTS prix_observe (
+    bien_id INTEGER NOT NULL REFERENCES bien,
+    prix INTEGER NOT NULL,
+    date TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS presentation (
+    telegram_id INTEGER NOT NULL,
+    bien_id INTEGER NOT NULL REFERENCES bien,
+    prix_presente INTEGER,
+    date TEXT NOT NULL
+);
+"""
+
+
+def _texte(date):
+    return date.astimezone(UTC).isoformat()
+
+
+class Stockage:
+    def __init__(self, chemin):
+        chemin = Path(chemin)
+        chemin.parent.mkdir(parents=True, exist_ok=True)
+        os.close(os.open(chemin, os.O_CREAT | os.O_RDWR, 0o600))
+        chemin.chmod(0o600)
+        self.connexion = sqlite3.connect(chemin, isolation_level=None)
+        self.connexion.row_factory = sqlite3.Row
+        self.connexion.execute("PRAGMA foreign_keys = ON")
+        self.connexion.executescript(SCHEMA)
+
+    def fermer(self):
+        self.connexion.close()
+
+    @contextmanager
+    def transaction(self):
+        """Tout ou rien ; sans effet à l'intérieur d'une transaction déjà ouverte."""
+        if self.connexion.in_transaction:
+            yield
+            return
+        self.connexion.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            self.connexion.execute("ROLLBACK")
+            raise
+        self.connexion.execute("COMMIT")
+
+    # --- Utilisateurs et critères ---
+
+    def utilisateur(self, uid):
+        self.connexion.execute("INSERT OR IGNORE INTO utilisateur (telegram_id) VALUES (?)", (uid,))
+        return self.connexion.execute("SELECT * FROM utilisateur WHERE telegram_id = ?", (uid,)).fetchone()
+
+    def criteres(self, uid):
+        lignes = self.connexion.execute("SELECT * FROM critere WHERE telegram_id = ? ORDER BY rowid", (uid,))
+        return {x["nom"]: Critere(x["valeur"], x["niveau"]) for x in lignes}
+
+    def definir_critere(self, uid, nom, valeur, niveau):
+        with self.transaction():
+            self.utilisateur(uid)
+            self.connexion.execute(
+                "INSERT INTO critere VALUES (?, ?, ?, ?) ON CONFLICT (telegram_id, nom) "
+                "DO UPDATE SET valeur = excluded.valeur, niveau = excluded.niveau",
+                (uid, nom, valeur, niveau),
+            )
+
+    def effacer_critere(self, uid, nom):
+        self.connexion.execute("DELETE FROM critere WHERE telegram_id = ? AND nom = ?", (uid, nom))
+
+    # --- Biens et annonces ---
+
+    def ajouter_bien(self, fiche, ajoute_par, date):
+        valeurs = [getattr(fiche, c) for c in CHAMPS]
+        with self.transaction():
+            numero = self.connexion.execute(
+                f"INSERT INTO bien ({', '.join(CHAMPS)}, mentions, ajoute_par) "
+                f"VALUES ({', '.join('?' * (len(CHAMPS) + 2))})",
+                (*valeurs, json.dumps(sorted(fiche.mentions), ensure_ascii=False), ajoute_par),
+            ).lastrowid
+            self._observer_prix(numero, fiche.prix, date)
+        return numero
+
+    def completer_bien(self, numero, fiche, date):
+        """Remplace par les valeurs connues ; une absence n'efface rien."""
+        connus = {c: getattr(fiche, c) for c in CHAMPS if getattr(fiche, c) is not None}
+        if fiche.mentions:
+            connus["mentions"] = json.dumps(sorted(fiche.mentions), ensure_ascii=False)
+        with self.transaction():
+            if connus:
+                self.connexion.execute(
+                    f"UPDATE bien SET {', '.join(f'{c} = ?' for c in connus)} WHERE id = ?",
+                    (*connus.values(), numero),
+                )
+            self._observer_prix(numero, fiche.prix, date)
+
+    def _observer_prix(self, numero, prix, date):
+        observes = self.prix_observes(numero)
+        if prix is not None and (not observes or observes[-1][0] != prix):
+            self.connexion.execute("INSERT INTO prix_observe VALUES (?, ?, ?)", (numero, prix, _texte(date)))
+
+    def prix_observes(self, numero):
+        lignes = self.connexion.execute("SELECT * FROM prix_observe WHERE bien_id = ? ORDER BY rowid", (numero,))
+        return [(x["prix"], datetime.fromisoformat(x["date"])) for x in lignes]
+
+    def ajouter_annonce(self, source, reference, bien_id, lien, date):
+        self.connexion.execute(
+            "INSERT INTO annonce VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (source, reference) "
+            "DO UPDATE SET derniere_reception = excluded.derniere_reception",
+            (source, reference, bien_id, lien, _texte(date), _texte(date)),
+        )
+
+    def bien_de_l_annonce(self, source, reference):
+        ligne = self.connexion.execute(
+            "SELECT bien_id FROM annonce WHERE source = ? AND reference = ?", (source, reference)
+        ).fetchone()
+        return ligne and ligne["bien_id"]
+
+    def biens(self, ajoute_par=None):
+        """Tous les biens, ou seulement ceux ajoutés par un utilisateur."""
+        annonces = {}
+        for x in self.connexion.execute("SELECT * FROM annonce ORDER BY rowid"):
+            annonces.setdefault(x["bien_id"], []).append(
+                Annonce(
+                    x["source"],
+                    x["lien"],
+                    datetime.fromisoformat(x["premiere_reception"]),
+                    datetime.fromisoformat(x["derniere_reception"]),
+                )
+            )
+        resultat = []
+        for x in self.connexion.execute("SELECT * FROM bien ORDER BY id"):
+            if ajoute_par is None or x["ajoute_par"] == ajoute_par:
+                champs = {c: x[c] for c in CHAMPS}
+                if champs["ascenseur"] is not None:
+                    champs["ascenseur"] = bool(champs["ascenseur"])
+                resultat.append(
+                    Bien(
+                        **champs,
+                        mentions=set(json.loads(x["mentions"])),
+                        id=x["id"],
+                        ajoute_par=x["ajoute_par"],
+                        annonces=annonces.get(x["id"], []),
+                    )
+                )
+        return resultat
+
+    # --- Ce qui a déjà été montré ---
+
+    def noter_presentation(self, uid, bien_id, prix, date):
+        self.connexion.execute("INSERT INTO presentation VALUES (?, ?, ?, ?)", (uid, bien_id, prix, _texte(date)))
+
+    def derniere_presentation(self, uid, bien_id):
+        return self.connexion.execute(
+            "SELECT * FROM presentation WHERE telegram_id = ? AND bien_id = ? ORDER BY rowid DESC LIMIT 1",
+            (uid, bien_id),
+        ).fetchone()

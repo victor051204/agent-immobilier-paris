@@ -1,0 +1,389 @@
+"""Conversation Telegram : accès, critères et ajout d'une annonce collée."""
+
+import logging
+import secrets
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
+from telegram.constants import ChatType
+from telegram.ext import (
+    Application,
+    ApplicationHandlerStop,
+    CallbackQueryHandler,
+    CommandHandler,
+    Defaults,
+    MessageHandler,
+    TypeHandler,
+    filters,
+)
+
+from . import biens
+from .extraction.commun import extraire, extraire_lien
+
+journal = logging.getLogger(__name__)
+PARIS = ZoneInfo("Europe/Paris")
+TAILLE_MAX = 30_000
+
+AIDE = """Je t'aide à chercher un bien à acheter à Paris.
+
+/criteres : voir et régler tes critères
+/ajouter : coller une annonce pour l'analyser et la garder
+/fin : terminer le collage
+/annuler : abandonner la saisie en cours
+/aide : revoir ce message
+
+Je n'ouvre aucun lien et je ne contacte personne."""
+
+EXPIRE = "Ce bouton a expiré. Recommence avec /ajouter ou /criteres."
+PAS_COMPRIS = "Je n'ai pas compris. "
+
+EXEMPLES_CRITERES = {
+    "budget maximum": "Exemple : 400 000",
+    "surface minimale": "Exemple : 25 (en m²)",
+    "arrondissements": "Exemple : 10, 11, 20",
+    "pièces": "Nombre minimum. Exemple : 2",
+    "étage": "Exemples : min 1, max 4, 1 à 4",
+    "ascenseur": "Écris « oui », ou « 5e » pour l'exiger seulement à partir du 5e étage",
+    "extérieur": "Écris « oui » pour un balcon, une terrasse ou un jardin",
+    "classe énergétique": "La moins bonne classe acceptée. Exemple : D",
+    "travaux": "Écris « sans » pour éviter les biens avec travaux",
+}
+CORRECTIONS = {
+    "prix": ("Prix", "Exemple : 390 000"),
+    "surface": ("Surface", "Exemple : 38,5"),
+    "arrondissement": ("Arrondissement", "Exemple : 11"),
+    "pieces": ("Pièces", "Exemple : 2"),
+    "etage": ("Étage", "Exemple : 4, ou rdc"),
+    "ascenseur": ("Ascenseur", "Écris oui ou non"),
+    "dpe": ("DPE", "Une lettre de A à G"),
+    "charges_annuelles": ("Charges", "Montant annuel, ou par exemple : 150 / mois"),
+}
+
+
+# --- Affichage ---
+
+
+def _nombre(x):
+    return f"{x:,.0f}".replace(",", " ")
+
+
+def _surface(x):
+    return f"{x:g}".replace(".", ",") + " m²"
+
+
+def _ou_absent(valeur, forme=str):
+    return "non précisé" if valeur is None else forme(valeur)
+
+
+def _rang(n):
+    return "1er" if n == 1 else f"{n}e"
+
+
+def decrire(f, seuil_charges):
+    lignes = [
+        " · ".join(
+            [
+                _rang(f.arrondissement) if f.arrondissement else "arrondissement non précisé",
+                _surface(f.surface) if f.surface else "surface non précisée",
+                f"{f.pieces} pièce{'s' if f.pieces > 1 else ''}" if f.pieces else "pièces non précisées",
+            ]
+        ),
+        f"Prix : {_ou_absent(f.prix, lambda p: _nombre(p) + ' €')}"
+        + (f" ({_nombre(f.prix / f.surface)} €/m²)" if f.prix and f.surface else ""),
+        f"Étage : {_ou_absent(f.etage, biens.nom_etage)}"
+        f" · Ascenseur : {_ou_absent(f.ascenseur, lambda a: 'oui' if a else 'non')}"
+        f" · DPE : {_ou_absent(f.dpe)}",
+        "Charges : "
+        + ("non précisées" if f.charges_annuelles is None else f"{_nombre(f.charges_annuelles)} € par an"),
+        "Atouts : " + (", ".join(biens.atouts(f)) or "aucun repéré"),
+        "Points de vigilance : " + (", ".join(biens.vigilances(f, seuil_charges)) or "aucun repéré"),
+    ]
+    if inhabituel := biens.anomalies(f):
+        lignes.append(f"À contrôler : {', '.join(inhabituel)}")
+    return "\n".join(lignes)
+
+
+def _afficher_critere(nom, valeur):
+    match nom:
+        case "budget maximum":
+            return _nombre(int(valeur)) + " €"
+        case "surface minimale":
+            return _surface(float(valeur))
+        case "arrondissements":
+            return ", ".join(_rang(int(x)) for x in valeur.split(","))
+        case "pièces":
+            return f"{valeur} minimum"
+        case "étage":
+            bas, haut = valeur.split("-")
+            return f"{bas} à {haut}" if bas and haut else f"{bas} minimum" if bas else f"{haut} maximum"
+        case "classe énergétique":
+            return f"{valeur} ou mieux"
+    return valeur
+
+
+def _clavier(boutons, colonnes=2):
+    boutons = [InlineKeyboardButton(texte, callback_data=donnee) for texte, donnee in boutons]
+    return InlineKeyboardMarkup([boutons[i : i + colonnes] for i in range(0, len(boutons), colonnes)])
+
+
+# --- Commandes et boutons ---
+
+
+class Conversation:
+    def __init__(self, reglages, stockage, horloge):
+        self.reglages, self.stockage, self.horloge = reglages, stockage, horloge
+
+    async def controler_acces(self, update, context):
+        """Ignore en silence tout ce qui ne vient pas d'une personne autorisée, en privé."""
+        personne, chat = update.effective_user, update.effective_chat
+        if (
+            not (update.message or update.callback_query)
+            or personne is None
+            or personne.id not in self.reglages.utilisateurs
+            or chat is None
+            or chat.type != ChatType.PRIVATE
+        ):
+            raise ApplicationHandlerStop
+
+    async def aide(self, update, context):
+        await self._dire(update, AIDE)
+
+    async def annuler(self, update, context):
+        en_cours = bool(context.user_data)
+        context.user_data.clear()
+        await self._dire(update, "C'est annulé, rien n'a été enregistré." if en_cours else "Aucune saisie en cours.")
+
+    async def _dire(self, update, texte, clavier=None):
+        await update.effective_chat.send_message(texte, reply_markup=clavier)
+
+    async def texte(self, update, context):
+        ajout, critere = context.user_data.get("ajout"), context.user_data.get("critere")
+        if ajout and ajout["fiche"] is None:
+            await self._recevoir_annonce(update, ajout)
+        elif ajout and ajout["champ"]:
+            await self._corriger(update, ajout)
+        elif ajout:
+            await self._dire(update, "Utilise les boutons du récapitulatif, ou /annuler.")
+        elif critere:
+            await self._recevoir_critere(update, critere)
+        else:
+            await self._dire(update, "Pour coller une annonce, commence par /ajouter. Pour le reste : /aide")
+
+    async def autre(self, update, context):
+        await self._dire(update, "Je lis seulement le texte. Pour voir ce que je sais faire : /aide")
+
+    # Critères
+
+    async def criteres(self, update, context):
+        if "ajout" in context.user_data:
+            await self._dire(update, "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler.")
+            return
+        context.user_data.clear()
+        await self._menu_criteres(update)
+
+    async def _menu_criteres(self, update):
+        actuels = self.stockage.criteres(update.effective_user.id)
+        lignes = ["Tes critères", ""]
+        for nom in biens.CRITERES:
+            c = actuels.get(nom)
+            etat = f"{_afficher_critere(nom, c.valeur)} ({c.niveau})" if c else "non réglé"
+            lignes.append(f"{nom.capitalize()} : {etat}")
+        boutons = [(nom.capitalize(), f"critere:{i}") for i, nom in enumerate(biens.CRITERES)]
+        await self._dire(update, "\n".join([*lignes, "", "Touche un critère pour le modifier."]), _clavier(boutons))
+
+    async def _recevoir_critere(self, update, etat):
+        nom = etat["nom"]
+        try:
+            etat["valeur"] = biens.lire_critere(nom, update.message.text)
+        except ValueError:
+            await self._dire(update, PAS_COMPRIS + EXEMPLES_CRITERES[nom])
+            return
+        i = biens.CRITERES.index(nom)
+        boutons = [("Indispensable", f"niveau:{i}:indispensable"), ("Souhaité", f"niveau:{i}:souhaité")]
+        await self._dire(
+            update,
+            f"{nom.capitalize()} : {_afficher_critere(nom, etat['valeur'])}\n\n"
+            "Indispensable écarte les autres biens. Souhaité sert seulement à classer.",
+            _clavier(boutons),
+        )
+
+    async def bouton_critere(self, update, context):
+        await update.callback_query.answer()
+        action, numero, *reste = update.callback_query.data.split(":")
+        nom, uid = biens.CRITERES[int(numero)], update.effective_user.id
+        if "ajout" in context.user_data:
+            await self._dire(update, "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler.")
+            return
+        if action == "critere":
+            context.user_data["critere"] = {"nom": nom, "valeur": None}
+            existe = nom in self.stockage.criteres(uid)
+            await self._dire(
+                update,
+                f"{nom.capitalize()} : quelle valeur ?\n{EXEMPLES_CRITERES[nom]}",
+                _clavier([("Effacer ce critère", f"effacer:{numero}")]) if existe else None,
+            )
+            return
+        if action == "effacer":
+            self.stockage.effacer_critere(uid, nom)
+        else:
+            etat = context.user_data.get("critere")
+            if not etat or etat["nom"] != nom or etat["valeur"] is None:
+                await self._dire(update, EXPIRE)
+                return
+            self.stockage.definir_critere(uid, nom, etat["valeur"], reste[0])
+        context.user_data.pop("critere", None)
+        await self._menu_criteres(update)
+
+    # Ajout d'une annonce
+
+    async def ajouter(self, update, context):
+        if "ajout" in context.user_data:
+            await self._dire(update, "Un ajout est déjà en cours. Continue, termine avec /fin ou abandonne avec /annuler.")
+            return
+        context.user_data.clear()
+        context.user_data["ajout"] = {"textes": [], "fiche": None, "lien": None, "champ": None, "jeton": None}
+        await self._dire(
+            update,
+            "Colle le texte de l'annonce, en plusieurs messages si besoin, et son lien si tu veux.\n"
+            "Puis envoie /fin. Pour abandonner : /annuler",
+        )
+
+    async def _recevoir_annonce(self, update, ajout):
+        if sum(map(len, ajout["textes"])) + len(update.message.text) > TAILLE_MAX:
+            await self._dire(update, "C'est trop long : ce message n'est pas pris en compte. Envoie /fin ou /annuler.")
+            return
+        ajout["textes"].append(update.message.text)
+        await self._dire(update, "Bien reçu. Continue, ou envoie /fin.")
+
+    async def fin(self, update, context):
+        ajout = context.user_data.get("ajout")
+        if not ajout:
+            await self._dire(update, "Aucun ajout en cours. Commence par /ajouter.")
+            return
+        if ajout["fiche"] is None:
+            texte, lien = extraire_lien("\n".join(ajout["textes"]))
+            if not texte.strip():
+                await self._dire(update, "Colle d'abord le texte de l'annonce : je n'ouvre pas les liens.")
+                return
+            ajout.update(fiche=extraire(texte), lien=lien, textes=[])
+        await self._recapituler(update, ajout)
+
+    def _renouveler(self, ajout):
+        """Rend caducs les boutons des messages précédents."""
+        ajout["jeton"] = secrets.token_hex(3)
+        ajout["champ"] = None
+        return ajout["jeton"]
+
+    async def _recapituler(self, update, ajout):
+        fiche, jeton = ajout["fiche"], self._renouveler(ajout)
+        manque = [nom for nom, v in (("prix", fiche.prix), ("arrondissement", fiche.arrondissement)) if v is None]
+        lignes = ["Voici ce que j'ai compris :", "", decrire(fiche, self.reglages.seuil_charges)]
+        if ajout["lien"]:
+            lignes.append(ajout["lien"])
+        lignes.append("")
+        if manque:
+            lignes.append(f"Pour enregistrer, il manque : {', '.join(manque)}. Le bien doit être à Paris.")
+        else:
+            lignes.append("Rien n'est encore enregistré. Vérifie, corrige si besoin, puis enregistre.")
+        boutons = [] if manque else [("✅ Enregistrer", f"ajout:{jeton}:ok")]
+        boutons.append(("❌ Annuler", f"ajout:{jeton}:non"))
+        boutons += [(titre, f"ajout:{jeton}:champ:{c}") for c, (titre, _) in CORRECTIONS.items()]
+        boutons.append(("Atouts et remarques", f"ajout:{jeton}:mentions"))
+        await self._dire(update, "\n".join(lignes), _clavier(boutons))
+
+    async def _corriger(self, update, ajout):
+        champ = ajout["champ"]
+        try:
+            valeur = biens.lire_champ(champ, update.message.text)
+        except ValueError:
+            await self._dire(update, PAS_COMPRIS + CORRECTIONS[champ][1])
+            return
+        setattr(ajout["fiche"], champ, valeur)
+        await self._recapituler(update, ajout)
+
+    def _clavier_mentions(self, ajout):
+        presentes, jeton = ajout["fiche"].mentions, ajout["jeton"]
+        boutons = [
+            (("✅ " if m in presentes else "▫️ ") + m, f"ajout:{jeton}:mention:{i}") for i, m in enumerate(biens.MENTIONS)
+        ]
+        return _clavier([*boutons, ("Terminé", f"ajout:{jeton}:recap")])
+
+    async def bouton_ajout(self, update, context):
+        await update.callback_query.answer()
+        _, jeton, action, *reste = update.callback_query.data.split(":")
+        ajout = context.user_data.get("ajout")
+        if not ajout or ajout["fiche"] is None or ajout["jeton"] != jeton:
+            await self._dire(update, EXPIRE)
+        elif action == "ok":
+            await self._enregistrer(update, context, ajout)
+        elif action == "non":
+            await self.annuler(update, context)
+        elif action == "champ":
+            ajout["champ"] = reste[0]
+            titre, exemple = CORRECTIONS[reste[0]]
+            await self._dire(update, f"{titre} : quelle valeur ?\n{exemple}\nÉcris « ? » si ce n'est pas précisé.")
+        elif action == "mentions":
+            self._renouveler(ajout)
+            await self._dire(update, "Touche une ligne pour l'ajouter ou la retirer.", self._clavier_mentions(ajout))
+        elif action == "mention":
+            ajout["fiche"].mentions ^= {biens.MENTIONS[int(reste[0])]}
+            await update.callback_query.edit_message_reply_markup(self._clavier_mentions(ajout))
+        else:
+            await self._recapituler(update, ajout)
+
+    async def _enregistrer(self, update, context, ajout):
+        uid, maintenant = update.effective_user.id, self.horloge()
+        numero, nouveau = biens.enregistrer_ajout(self.stockage, uid, ajout["fiche"], ajout["lien"], maintenant)
+        context.user_data.clear()
+        bien = next(b for b in self.stockage.biens(ajoute_par=uid) if b.id == numero)
+        self.stockage.noter_presentation(uid, numero, bien.prix, maintenant)
+        avis = biens.evaluer(bien, self.stockage.criteres(uid))
+        lignes = [
+            "Bien enregistré. Toi seul peux le voir."
+            if nouveau
+            else "Tu avais déjà ajouté ce bien : il est mis à jour.",
+            "",
+            f"#{numero} · " + decrire(bien, self.reglages.seuil_charges),
+        ]
+        if avis.ecarte_par:
+            lignes.append(f"Hors de tes critères : {', '.join(avis.ecarte_par)}")
+        if avis.a_verifier:
+            lignes.append(f"À vérifier : {', '.join(avis.a_verifier)}")
+        lignes.append(f"Source : {biens.SOURCE_MANUELLE}, le {maintenant.astimezone(PARIS):%d/%m/%Y}")
+        lignes += [a.lien for a in bien.annonces if a.lien]
+        await self._dire(update, "\n".join(lignes))
+
+
+async def signaler_erreur(update, context):
+    """Le journal ne reçoit que le type d'erreur, jamais le contenu échangé."""
+    journal.error("Erreur pendant un échange : %s", type(context.error).__name__)
+
+
+def creer_application(reglages, stockage, requete=None, horloge=None):
+    constructeur = (
+        Application.builder()
+        .token(reglages.jeton)
+        .defaults(Defaults(link_preview_options=LinkPreviewOptions(is_disabled=True)))
+    )
+    if requete:
+        constructeur = constructeur.request(requete).get_updates_request(requete)
+    application = constructeur.build()
+    c = Conversation(reglages, stockage, horloge or (lambda: datetime.now(UTC)))
+    application.add_handler(TypeHandler(Update, c.controler_acces), group=-1)
+    application.add_handlers(
+        [
+            CommandHandler(["start", "aide"], c.aide),
+            CommandHandler("criteres", c.criteres),
+            CommandHandler("ajouter", c.ajouter),
+            CommandHandler("fin", c.fin),
+            CommandHandler("annuler", c.annuler),
+            CallbackQueryHandler(c.bouton_critere, r"^(critere|niveau|effacer):"),
+            CallbackQueryHandler(c.bouton_ajout, r"^ajout:"),
+            MessageHandler(filters.COMMAND, c.aide),
+            MessageHandler(filters.TEXT, c.texte),
+            MessageHandler(filters.ALL, c.autre),
+        ]
+    )
+    application.add_error_handler(signaler_erreur)
+    return application

@@ -28,7 +28,7 @@ Noms : budget maximum, surface minimale, arrondissements, pièces, étage, ascen
 | `arrondissement` | 1 à 20, sinon bien ignoré |
 | `ajoute_par` | Vide si reçu par e-mail ; sinon `telegram_id`, seul à voir ce bien |
 | `pieces`, `etage`, `ascenseur`, `dpe`, `charges_annuelles` | Vide = « non précisé » |
-| `atouts`, `vigilances` | Seulement ce que l'annonce mentionne ou permet de calculer |
+| `mentions` | Particularités citées par l'annonce (balcon, travaux…). Atouts et vigilances en sont déduits à l'affichage, jamais enregistrés |
 
 ## Annonce
 
@@ -39,7 +39,7 @@ Noms : budget maximum, surface minimale, arrondissements, pièces, étage, ascen
 surface, pièces, étage et prix, tous renseignés. Dans le doute, les biens restent séparés.
 
 Une annonce collée qui correspond à un bien reçu par e-mail crée une version privée, qui remplace ce
-bien pour son auteur seulement. Sans lien, sa référence est une empreinte des champs connus.
+bien pour son auteur seulement. Sans lien, sa référence est une empreinte des champs connus. Elle est toujours précédée de l'identifiant de son auteur.
 
 **État** : *active* si reçue depuis moins de 30 jours, sinon *ancienne* et non présentée. Une annonce
 ancienne reçue de nouveau est signalée comme « retour en vente possible ».
