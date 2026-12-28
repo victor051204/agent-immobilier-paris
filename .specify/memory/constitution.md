@@ -47,6 +47,11 @@
   NE DOIVENT jamais y être commités. Ils viennent de variables d'environnement ou de fichiers
   exclus par `.gitignore`.
 - Les données personnelles des annonceurs NE DOIVENT PAS être conservées.
+- **Exception leboncoin** : bien que le site interdise l'accès automatique sans autorisation, les
+  utilisateurs acceptent ce risque pour leur usage privé. Cette exception ne vaut pour aucune autre
+  source. Les requêtes DOIVENT rester peu nombreuses et espacées. Au premier CAPTCHA ou blocage,
+  l'agent DOIT arrêter cette source, prévenir les utilisateurs et NE DOIT PAS chercher à le
+  contourner. Le reste de l'agent DOIT fonctionner sans leboncoin.
 
 **Raison** : une source bloquée ou un secret publié met tout le projet en danger.
 
@@ -83,4 +88,4 @@
 - Chaque plan DOIT vérifier sa conformité à ces principes ; tout écart DOIT y être justifié, sauf
   pour le principe II, qui n'admet aucun écart.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-28
+**Version**: 1.1.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-28
