@@ -29,6 +29,9 @@ Attendu : tout passe, sans réseau.
 | Bien au 5e sans ascenseur | Signalé en point de vigilance |
 | Bien au 4e sans ascenseur | Pas signalé pour l'étage |
 | Bien sans DPE | « non précisé », bien conservé |
+| `/ajouter`, texte collé, `/fin`, confirmation | Bien enregistré, atouts et vigilances affichés |
+| `/ajouter` puis `/annuler` | Rien d'enregistré |
+| Bien ajouté par un autre utilisateur | Invisible |
 | `/resume` réglé quelques minutes plus tard | Un seul résumé, dans les 10 minutes |
 | Second résumé sans nouveauté | Court message l'indiquant |
 | `/analyse` d'un bien complet | Fourchettes, méthode, période et calcul visibles |

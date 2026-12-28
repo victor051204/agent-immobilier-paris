@@ -26,6 +26,7 @@ Noms : budget maximum, surface minimale, arrondissements, pièces, étage, ascen
 | `id` | Numéro court utilisé dans les commandes |
 | `prix`, `surface` | Positifs ; valeur anormale signalée et exclue des estimations |
 | `arrondissement` | 1 à 20, sinon bien ignoré |
+| `ajoute_par` | Vide si reçu par e-mail ; sinon `telegram_id`, seul à voir ce bien |
 | `pieces`, `etage`, `ascenseur`, `dpe`, `charges_annuelles` | Vide = « non précisé » |
 | `atouts`, `vigilances` | Seulement ce que l'annonce mentionne ou permet de calculer |
 
@@ -36,6 +37,9 @@ Noms : budget maximum, surface minimale, arrondissements, pièces, étage, ascen
 
 **Rapprochement** : même référence d'une même source, ou bien, entre sources, mêmes arrondissement,
 surface, pièces, étage et prix, tous renseignés. Dans le doute, les biens restent séparés.
+
+Une annonce collée qui correspond à un bien reçu par e-mail crée une version privée, qui remplace ce
+bien pour son auteur seulement. Sans lien, sa référence est une empreinte des champs connus.
 
 **État** : *active* si reçue depuis moins de 30 jours, sinon *ancienne* et non présentée. Une annonce
 ancienne reçue de nouveau est signalée comme « retour en vente possible ».
@@ -63,5 +67,5 @@ chaque utilisateur.
 
 ## Conservation
 
-Le texte des e-mails et les coordonnées d'annonceurs ne sont jamais enregistrés dans la base.
-`/effacer` supprime critères, réglages et historique de l'utilisateur.
+Le texte des e-mails, celui des annonces collées et les coordonnées d'annonceurs ne sont jamais enregistrés dans la base.
+`/effacer` supprime critères, réglages, historique et biens ajoutés de l'utilisateur.

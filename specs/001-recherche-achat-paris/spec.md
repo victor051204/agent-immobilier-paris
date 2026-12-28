@@ -35,6 +35,9 @@ vérifier que seuls les biens attendus sont présentés, avec les bons points cl
    indique quel critère écarte le plus de biens.
 5. **Given** une personne non autorisée, **When** elle écrit à l'agent, **Then** elle ne reçoit
    aucune réponse et aucune recherche n'est lancée.
+6. **Given** le texte d'une annonce copié par l'utilisateur, **When** il l'ajoute, **Then** l'agent
+   montre les informations reconnues, les atouts et les points de vigilance, puis enregistre le bien
+   après confirmation.
 
 ---
 
@@ -95,6 +98,9 @@ vérifier les fourchettes, les calculs et les sources affichés.
 - **Source indisponible** : présenter les résultats des autres sources et nommer celle qui manque.
 - **Annonce retirée** : l'agent ne peut pas toujours le savoir. Il MUST afficher la date de dernière
   réception et ne plus présenter une annonce qui n'a pas été reçue de nouveau depuis 30 jours.
+- **Texte collé illisible ou incomplet** : indiquer ce qui manque et demander au moins le prix.
+- **Annonce collée déjà connue** : compléter les informations absentes pour cet utilisateur, sans créer
+  de doublon.
 - **Trop de résultats** : présenter les plus pertinents et permettre d'afficher la suite.
 - **Recherche relancée pendant une recherche en cours** : ne pas la lancer deux fois.
 - **Modification des critères** : l'appliquer dès la recherche ou le résumé suivant.
@@ -120,6 +126,11 @@ vérifier les fourchettes, les calculs et les sources affichés.
 
 - **FR-006**: Les utilisateurs MUST pouvoir lancer une recherche à tout moment par une commande. Elle
   porte sur les annonces déjà reçues des sources, y compris celles arrivées depuis le dernier relevé.
+- **FR-022**: Les utilisateurs MUST pouvoir ajouter une annonce en collant son texte et, s'ils le
+  souhaitent, son lien. L'agent MUST NOT ouvrir ce lien. Il MUST présenter les informations reconnues
+  et permettre de les corriger ou d'annuler avant l'enregistrement.
+- **FR-023**: Un bien ajouté à la main MUST être visible seulement par la personne qui l'a ajouté, et
+  MUST pouvoir être analysé même s'il ne respecte pas ses critères.
 - **FR-007**: L'agent MUST limiter les résultats aux biens à vendre situés dans Paris.
 - **FR-008**: Chaque bien MUST afficher prix, surface, prix au m², arrondissement, pièces, étage,
   ascenseur, classe énergétique, source, date de collecte et lien.

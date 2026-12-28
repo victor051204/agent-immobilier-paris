@@ -19,7 +19,10 @@ L'agent la lit en IMAP et n'ouvre ni site d'annonces ni lien.
 | [Century 21](https://www.century21.fr/fiches/mentions/) | Reproduction des pages et données interdite sans autorisation ; `/annonces/achat-*` interdit aux robots | Non | À confirmer |
 | Foncia | Accès refusé (403) lors de la vérification | Non | Non vérifiée |
 
-**Conséquences**: la recherche porte seulement sur les annonces reçues ; un retrait de vente n'est pas
+**Complément**: avec `/ajouter`, l'utilisateur colle lui-même le texte d'une annonce qu'il consulte.
+L'agent n'accède pas au site. Cela pallie les e-mails incomplets et les sites sans alerte.
+
+**Conséquences**: la recherche porte seulement sur les annonces reçues ou ajoutées ; un retrait de vente n'est pas
 toujours détectable ; certains détails peuvent manquer.
 
 **Alternatives considered**: lecture des sites (conditions défavorables) ; outil non officiel

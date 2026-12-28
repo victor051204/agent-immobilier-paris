@@ -8,7 +8,8 @@
 
 Un bot Telegram privé, en Python, pour trois utilisateurs. Il relève une boîte e-mail dédiée qui
 reçoit les alertes officielles des sites d'annonces, en extrait les biens, les filtre selon les
-critères de chacun et les présente à la demande ou dans un résumé journalier. L'analyse
+critères de chacun et les présente à la demande ou dans un résumé journalier. Chacun peut aussi coller
+une annonce dans Telegram avec `/ajouter`. L'analyse
 d'investissement s'appuie sur des données ouvertes : ventes DVF et loyers de référence.
 
 L'agent n'ouvre aucun site d'annonces, ni aucun lien reçu. Les raisons sont dans
@@ -100,6 +101,8 @@ désactiver une sans toucher aux autres.
 2. **Extraction** : l'e-mail est attribué à une source selon son expéditeur. Un e-mail illisible est
    compté et signalé, jamais ignoré en silence.
 3. **Présentation** : filtrage par critères indispensables, classement par critères souhaités.
+   Une annonce collée avec `/ajouter` suit la même extraction commune, sans module de source, et reste
+   privée.
 4. **Résumé** : une boucle vérifie chaque minute les heures choisies. La date du dernier envoi est
    conservée, pour éviter un doublon ou un oubli après un redémarrage.
 5. **Données de marché** : une commande manuelle télécharge DVF (deux fois par an) et les loyers (une
@@ -108,7 +111,7 @@ désactiver une sans toucher aux autres.
 ## Ordre de réalisation
 
 1. Socle : réglages, stockage, accès réservé.
-2. P1 : critères, relevé, extraction de la première source, recherche.
+2. P1 : critères, extraction commune et `/ajouter`, puis relevé, première source et recherche.
 3. P2 : résumé journalier.
 4. P3 : données de marché et analyse.
 5. Autres sources, une par une.
@@ -117,7 +120,7 @@ désactiver une sans toucher aux autres.
 
 | Risque | Conséquence | Réponse |
 |---|---|---|
-| Contenu réel des alertes inconnu | Étage, ascenseur, DPE ou charges souvent absents | Obtenir de vrais exemples avant d'écrire l'extraction ; afficher « non précisé » |
+| Contenu réel des alertes inconnu | Étage, ascenseur, DPE ou charges souvent absents | Obtenir de vrais exemples avant d'écrire l'extraction ; afficher « non précisé » ; compléter avec `/ajouter` |
 | Un site n'offre pas d'alerte | Source absente | Commencer par leboncoin, Orpi et Guy Hoquet |
 | Format d'e-mail modifié | Annonces manquées | Compter les échecs et prévenir dans Telegram |
 | Alerte trop étroite sur un site | Biens jamais reçus | Créer des alertes plus larges que ses critères |

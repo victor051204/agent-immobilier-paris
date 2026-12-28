@@ -7,12 +7,24 @@ Toute personne hors de la liste autorisée, et tout groupe, ne reçoit **aucune 
 | `/start`, `/aide` | Liste les commandes en langage simple |
 | `/criteres` | Affiche et modifie ses critères, avec leur niveau |
 | `/recherche` | Relève les nouveaux e-mails puis présente les biens, 5 par 5 |
+| `/ajouter` | Ajoute une annonce en collant son texte |
 | `/analyse <numéro>` | Prix, loyer, rendement et règles de location |
 | `/resume` | Affiche l'état du résumé |
 | `/resume 08:00` | Active le résumé à cette heure |
 | `/resume stop` | Suspend le résumé |
 | `/sources` | Dernière réception et problèmes de chaque source |
 | `/effacer` | Supprime ses données, après confirmation |
+
+## Ajouter une annonce
+
+1. `/ajouter` : l'agent demande le texte et, si possible, le lien.
+2. L'utilisateur colle un ou plusieurs messages, puis envoie `/fin`. `/annuler` abandonne à tout moment.
+3. L'agent affiche ce qu'il a reconnu, avec « non précisé » pour le reste.
+4. L'utilisateur confirme, corrige un champ ou annule. Rien n'est enregistré avant sa confirmation.
+5. Le bien reçoit un numéro, utilisable avec `/analyse`.
+
+Le prix est obligatoire et le bien doit être à Paris. Le lien n'est jamais ouvert. Les noms, téléphones
+et adresses e-mail d'annonceurs ne sont pas conservés. La source affichée est « Ajoutée à la main ».
 
 ## Cas particuliers
 
