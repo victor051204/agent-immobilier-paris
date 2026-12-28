@@ -121,8 +121,8 @@ propose pas, elle est écartée et `/ajouter` la remplace. Chaque tâche compren
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T047 [P] Tester `/effacer` dans `tests/test_effacer.py` : confirmation, suppression complète, données des autres intactes (FR-002, FR-003)
-- [ ] T048 Programmer `/effacer` dans `src/agent_immobilier/stockage.py` et `src/agent_immobilier/bot.py`, selon la section Conservation de `data-model.md`
+- [X] T047 [P] Tester `/effacer` dans `tests/test_effacer.py` : confirmation, suppression complète, données des autres intactes (FR-002, FR-003)
+- [X] T048 Programmer `/effacer` dans `src/agent_immobilier/stockage.py` et `src/agent_immobilier/bot.py`, selon la section Conservation de `data-model.md`
 - [ ] T049 [P] Expliquer installation, réglages et démarrage permanent sous Linux dans `README.md`
 - [ ] T050 Vérifier l'absence de contact extérieur, de lien ouvert et de secret dans `src/agent_immobilier/` (FR-021)
 - [ ] T051 ⛔ Attend 50 annonces réelles : mesurer à la main atouts et vigilances (SC-005), sans publier les annonces, et noter seulement le résultat dans `specs/001-recherche-achat-paris/quickstart.md`

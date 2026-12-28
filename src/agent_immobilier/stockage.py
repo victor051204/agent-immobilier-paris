@@ -96,6 +96,8 @@ class Stockage:
         self.connexion = sqlite3.connect(chemin, isolation_level=None)
         self.connexion.row_factory = sqlite3.Row
         self.connexion.execute("PRAGMA foreign_keys = ON")
+        # Écrase le contenu supprimé, au lieu de le laisser lisible dans le fichier.
+        self.connexion.execute("PRAGMA secure_delete = ON")
         self.connexion.executescript(SCHEMA)
         for table, colonne in AJOUTS:
             if colonne not in {x["name"] for x in self.connexion.execute(f"PRAGMA table_info({table})")}:
@@ -139,6 +141,20 @@ class Stockage:
 
     def effacer_critere(self, uid, nom):
         self.connexion.execute("DELETE FROM critere WHERE telegram_id = ? AND nom = ?", (uid, nom))
+
+    def effacer_utilisateur(self, uid):
+        """Supprime tout ce qui concerne `uid`. Les biens reçus par tous restent."""
+        ses_biens = "(SELECT id FROM bien WHERE ajoute_par = :uid)"
+        with self.transaction():
+            for requete in (
+                f"DELETE FROM presentation WHERE telegram_id = :uid OR bien_id IN {ses_biens}",
+                f"DELETE FROM annonce WHERE bien_id IN {ses_biens}",
+                f"DELETE FROM prix_observe WHERE bien_id IN {ses_biens}",
+                "DELETE FROM bien WHERE ajoute_par = :uid",
+                "DELETE FROM critere WHERE telegram_id = :uid",
+                "DELETE FROM utilisateur WHERE telegram_id = :uid",
+            ):
+                self.connexion.execute(requete, {"uid": uid})
 
     def regler_resume(self, uid, heure, date):
         with self.transaction():

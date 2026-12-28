@@ -38,12 +38,21 @@ AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 /ajouter : coller une annonce pour l'enregistrer
 /fin : terminer le collage
 /annuler : abandonner la saisie en cours
+/effacer : supprimer toutes tes données
 /aide : revoir ce message
 
 Je n'ouvre aucun lien et je ne contacte personne."""
 
 EXPIRE = "Ce bouton a expiré. Recommence avec /recherche, /ajouter ou /criteres."
 AJOUT_EN_COURS = "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler."
+RECHERCHE_EN_COURS = "Une recherche est en cours. Attends ses résultats, puis relance /effacer."
+CONFIRMER_EFFACER = """Supprimer toutes tes données ?
+
+Seront supprimés : tes critères, ton résumé journalier, l'historique des biens vus et les annonces que tu as ajoutées.
+C'est définitif. Les données des autres personnes ne changent pas."""
+EFFACE = """Toutes tes données sont supprimées.
+
+Les messages de cette conversation restent dans Telegram : tu peux les supprimer toi-même. Pour recommencer : /criteres"""
 BUDGET = "budget maximum"
 PAS_COMPRIS = "Je n'ai pas compris. "
 REGLER_RESUME = "Pour choisir l'heure (de Paris) : /resume 08:00\nPour l'arrêter : /resume stop"
@@ -484,6 +493,38 @@ class Conversation:
         if trouves:
             await self._montrer(uid, trouves, criteres)
 
+    # Suppression de ses données
+
+    async def effacer(self, update, context):
+        if "ajout" in context.user_data:
+            await self._dire(update, AJOUT_EN_COURS)
+            return
+        if update.effective_user.id in self.en_recherche:
+            await self._dire(update, RECHERCHE_EN_COURS)
+            return
+        context.user_data.clear()
+        jeton = context.user_data["effacement"] = secrets.token_hex(3)
+        boutons = [("🗑 Tout supprimer", f"tout_effacer:{jeton}:oui"), ("Annuler", f"tout_effacer:{jeton}:non")]
+        await self._dire(update, CONFIRMER_EFFACER, _clavier(boutons))
+
+    async def bouton_effacer(self, update, context):
+        await update.callback_query.answer()
+        uid = update.effective_user.id
+        _, jeton, reponse = update.callback_query.data.split(":")
+        if context.user_data.get("effacement") != jeton:
+            await self._dire(update, "Ce bouton a expiré. Recommence avec /effacer.")
+            return
+        if reponse == "oui" and uid in self.en_recherche:  # elle réécrirait l'historique après coup
+            await self._dire(update, RECHERCHE_EN_COURS)
+            return
+        context.user_data.clear()
+        if reponse == "oui":
+            self.stockage.effacer_utilisateur(uid)
+            self.suites.pop(uid, None)
+            await self._dire(update, EFFACE)
+        else:
+            await self._dire(update, "Rien n'a été supprimé.")
+
     # Ajout d'une annonce
 
     async def ajouter(self, update, context):
@@ -621,9 +662,11 @@ def creer_application(reglages, stockage, requete=None, horloge=None, releve=Non
             CommandHandler("resume", c.resume),
             CommandHandler("analyse", c.analyse),
             CommandHandler("ajouter", c.ajouter),
+            CommandHandler("effacer", c.effacer),
             CommandHandler("fin", c.fin),
             CommandHandler("annuler", c.annuler),
             CallbackQueryHandler(c.bouton_critere, r"^(critere|niveau|effacer):"),
+            CallbackQueryHandler(c.bouton_effacer, r"^tout_effacer:"),
             CallbackQueryHandler(c.bouton_suite, r"^suite:"),
             CallbackQueryHandler(c.bouton_ajout, r"^ajout:"),
             MessageHandler(filters.COMMAND, c.aide),

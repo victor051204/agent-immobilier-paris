@@ -70,6 +70,7 @@ class FauxTelegram:
         reglages = Reglages(jeton="1:test", utilisateurs=frozenset({ALICE, BOB}))
         self.maintenant = datetime(2026, 12, 28, 12, tzinfo=UTC)
         self.sources_en_echec, self.releves = [], 0
+        self.pendant_releve = None  # message ou bouton reçu au milieu d'une recherche
         self.application = creer_application(
             reglages, stockage, requete=self.requete, horloge=lambda: self.maintenant, releve=self._relever
         )
@@ -87,6 +88,8 @@ class FauxTelegram:
     async def _relever(self):
         self.releves += 1
         await asyncio.sleep(0.01)
+        if self.pendant_releve:
+            await self.application.process_update(self.pendant_releve)
         return self.sources_en_echec
 
     async def _passer(self, updates):
