@@ -12,7 +12,8 @@ critères de chacun et les présente à la demande ou dans un résumé journalie
 une annonce dans Telegram avec `/ajouter`. L'analyse
 d'investissement s'appuie sur des données ouvertes : ventes DVF et loyers de référence.
 
-L'agent n'ouvre aucun site d'annonces, ni aucun lien reçu. Les raisons sont dans
+L'agent lit une fois par jour les pages publiques de Hosman, seul site vérifié qui ne l'interdit pas. Il
+n'ouvre aucun autre site d'annonces, ni aucun lien reçu. Les raisons sont dans
 [research.md](./research.md).
 
 ## Technical Context
@@ -47,7 +48,7 @@ suivant l'heure choisie (SC-003)
 | II. Aucun contact extérieur | OK | OK | Le code n'envoie aucun e-mail et n'écrit qu'aux personnes qui lui ont écrit |
 | III. Telegram, en français | OK | OK | Seule interface ; lien de l'annonce toujours présent ; historique par utilisateur |
 | IV. Données honnêtes | OK | OK | Source et date partout ; fourchettes ; « non précisé » ; refus d'estimer sous 20 ventes |
-| V. Sources et secrets | OK | OK | Conditions vérifiées (voir research.md) ; alertes officielles et données ouvertes seulement |
+| V. Sources et secrets | OK | OK | Conditions vérifiées (voir research.md) ; alertes officielles, données ouvertes et pages publiques de Hosman, sans contournement |
 | VI. Simplicité | OK | OK | Une dépendance d'exécution, un processus, un fichier SQLite |
 
 Aucun écart à justifier.
@@ -80,6 +81,7 @@ src/agent_immobilier/
 ├── config.py                # réglages, seuils et règles datées
 ├── stockage.py              # SQLite
 ├── courrier.py              # relevé IMAP
+├── collecte.py              # lecture quotidienne de Hosman
 ├── extraction/
 │   ├── commun.py            # prix, surface, étage, atouts, vigilance
 │   └── <source>.py          # un module par site, ajouté avec un exemple réel
@@ -98,6 +100,8 @@ désactiver une sans toucher aux autres.
 
 1. **Relevé** : toutes les 15 minutes, au lancement d'une recherche et juste avant un résumé. Un seul
    relevé à la fois. S'il échoue, l'agent répond avec les annonces déjà connues et le signale.
+   La collecte de Hosman a lieu une fois par jour, au premier démarrage ou après minuit, sans mélange avec
+   les annonces reçues par e-mail, qui restent réservées à `ALERTES_VISIBLES_PAR`.
 2. **Extraction** : l'e-mail est attribué à une source selon son expéditeur. Un e-mail illisible est
    compté et signalé, jamais ignoré en silence.
 3. **Présentation** : filtrage par critères indispensables, classement par critères souhaités.

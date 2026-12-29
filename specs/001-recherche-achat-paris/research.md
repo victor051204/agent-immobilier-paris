@@ -6,9 +6,10 @@ juridique.
 ## 1. Accès aux annonces
 
 **Decision**: une boîte e-mail dédiée reçoit les alertes officielles créées par chaque utilisateur.
-L'agent la lit en IMAP et n'ouvre ni site d'annonces ni lien.
+L'agent la lit en IMAP et n'ouvre aucun lien reçu. Depuis le 29 décembre 2026, il lit aussi une fois par
+jour les pages publiques « achat Paris » de Hosman, seul site vérifié qui ne l'interdit pas.
 
-**Rationale**: aucune source n'autorise clairement une lecture automatique.
+**Rationale**: les autres sites vérifiés interdisent, bloquent ou n'autorisent pas clairement une lecture automatique.
 
 | Source | Constat | Lecture directe | Alerte e-mail |
 |---|---|---|---|
@@ -18,14 +19,32 @@ L'agent la lit en IMAP et n'ouvre ni site d'annonces ni lien.
 | [Orpi](https://www.orpi.com/informations-legales/) | Usage personnel permis, mais toute reproduction exige un accord écrit ; `/recherche/*` interdit aux robots | Non, ambigu | Proposée sur le site |
 | [Century 21](https://www.century21.fr/fiches/mentions/) | Reproduction des pages et données interdite sans autorisation ; `/annonces/achat-*` interdit aux robots | Non | À confirmer |
 | Foncia | Accès refusé (403) lors de la vérification | Non | Non vérifiée |
+| [Hosman](https://www.hosman.co) | `robots.txt` laisse libres `/b/achat-paris-*` et `/a/*` ; conditions et mentions légales lues le 29/12/2026 : aucune clause sur les robots ou l'extraction ; textes et photos lui appartiennent | **Oui** | Inutile |
+
+Sites écartés le 29 décembre 2026 :
+
+| Site | Motif |
+|---|---|
+| Stéphane Plaza | Robots et extraction interdits par les conditions |
+| Nestenn, Consultants Immobilier, Liberkeys, immobilier.notaires.fr, Agorastore | Reproduction ou usage des données interdits sans accord |
+| Citya, efficity, iad, Paru Vendu, Nexity | Pages d'annonces, ou site entier, interdits aux robots |
+| PAP, Safti, encheres-publiques.com | Accès refusé (403) |
+| Licitor, Barnes, Lafo | Conditions introuvables, donc non confirmés |
+| Capifrance, Optimhome, Bien'ici | Conditions non lues |
+| ERA, cessions de l'État | Sites injoignables lors de la vérification |
+
+**Lecture de Hosman**: `robots.txt` relu avant chaque collecte ; 20 pages, 4 secondes entre deux ; arrêt au
+premier refus et nouvel essai 6 heures plus tard. Seuls les faits et le lien sont gardés : ni texte, ni photo,
+ni nom d'agent. Essai réel du 29/12/2026 : 63 annonces à Paris. Une page montre au plus 9 biens, la liste
+peut donc être incomplète dans les arrondissements les plus fournis.
 
 **Complément**: avec `/ajouter`, l'utilisateur colle lui-même le texte d'une annonce qu'il consulte.
 L'agent n'accède pas au site. Cela pallie les e-mails incomplets et les sites sans alerte.
 
-**Conséquences**: la recherche porte seulement sur les annonces reçues ou ajoutées ; un retrait de vente n'est pas
+**Conséquences**: la recherche porte seulement sur les annonces reçues, collectées ou ajoutées ; un retrait de vente n'est pas
 toujours détectable ; certains détails peuvent manquer.
 
-**Alternatives considered**: lecture des sites (conditions défavorables) ; outil non officiel
+**Alternatives considered**: lecture des autres sites (conditions défavorables) ; outil non officiel
 leboncoin (bloqué, contraire au principe V) ; accord écrit des réseaux (possible plus tard, à demander
 par les utilisateurs eux-mêmes).
 

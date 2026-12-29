@@ -90,6 +90,12 @@ CREATE TABLE IF NOT EXISTS courrier (
     reussi TEXT,
     echoue TEXT
 );
+CREATE TABLE IF NOT EXISTS collecte (
+    source TEXT PRIMARY KEY,
+    nombre INTEGER,
+    reussi TEXT,
+    echoue TEXT
+);
 """
 
 # Colonnes ajoutées après la première version, absentes des bases déjà créées.
@@ -336,6 +342,31 @@ class Stockage:
 
     def receptions(self):
         return {x["source"]: dict(x) for x in self.connexion.execute("SELECT * FROM releve")}
+
+    # --- Collecte quotidienne ---
+
+    def noter_collecte(self, source, nombre, date):
+        self.connexion.execute(
+            "INSERT OR REPLACE INTO collecte VALUES (?, ?, ?, NULL)", (source, nombre, _texte(date))
+        )
+
+    def noter_echec_collecte(self, source, date):
+        self.connexion.execute(
+            "INSERT INTO collecte (source, echoue) VALUES (?, ?) "
+            "ON CONFLICT (source) DO UPDATE SET echoue = excluded.echoue",
+            (source, _texte(date)),
+        )
+
+    def collectes(self):
+        """Par source : `nombre` et date de la dernière collecte réussie, et `echoue` si un échec l'a suivie."""
+        return {
+            x["source"]: {
+                "nombre": x["nombre"],
+                "reussi": x["reussi"] and datetime.fromisoformat(x["reussi"]),
+                "echoue": x["echoue"] and datetime.fromisoformat(x["echoue"]),
+            }
+            for x in self.connexion.execute("SELECT * FROM collecte")
+        }
 
     def derniere_presentation(self, uid, bien_id):
         return self.connexion.execute(

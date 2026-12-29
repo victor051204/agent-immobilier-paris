@@ -43,7 +43,7 @@ surface, pièces, étage et prix, tous renseignés. Dans le doute, les biens res
 Une annonce collée qui correspond à un bien reçu par e-mail crée une version privée, qui remplace ce
 bien pour son auteur seulement. Sans lien, sa référence est une empreinte des champs connus. Elle est toujours précédée de l'identifiant de son auteur.
 
-**État** : *active* si reçue depuis moins de 30 jours, sinon *ancienne* et non présentée. Une annonce
+**État** : *active* si reçue depuis moins de 30 jours (7 jours depuis la dernière lecture pour Hosman), sinon *ancienne* et non présentée. Une annonce
 ancienne reçue de nouveau est signalée comme « retour en vente possible ».
 
 ## Prix observé
@@ -59,6 +59,10 @@ chaque utilisateur.
 
 Par source : `source`, `reception` (dernier e-mail), `lus`, `illisibles`. Pour la boîte : dernier message
 traité (`validite`, `uid`), dernier relevé `reussi`, dernier échec (`echoue`). Sans contenu ni secret.
+
+## Collecte
+
+Par site lu directement : `source`, `nombre` d'annonces, `reussi` et `echoue` (dates du dernier succès et de l'échec en cours).
 
 ## Vente DVF
 

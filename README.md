@@ -7,9 +7,10 @@ retrouver les biens qui correspondent (`/recherche`) et recevoir chaque jour les
 (`/resume 08:00`, heure de Paris), comparer un bien au marché et estimer son rendement locatif brut
 (`/analyse 12`). `/effacer` supprime toutes ses données, après confirmation.
 
-Les annonces arrivent de deux façons : collées à la main avec `/ajouter`, ou reçues par des alertes e-mail
-(`/sources` montre leur état). La lecture des alertes est à l'essai : elle n'a encore été vérifiée sur aucun
-vrai e-mail. Le bot ne parcourt pas lui-même les sites d'annonces.
+Les annonces arrivent de trois façons : relevées chaque jour sur Hosman, reçues par des alertes e-mail, ou
+collées à la main avec `/ajouter` (`/sources` montre l'état des deux premières). La lecture des alertes est à l'essai : elle n'a encore été vérifiée sur aucun
+vrai e-mail. Le bot ne parcourt aucun
+autre site : les autres sites vérifiés l'interdisent, le bloquent ou ne l'autorisent pas clairement.
 
 ## Démarrer
 
@@ -48,6 +49,9 @@ Chacun a ses critères, ses annonces et son résumé, invisibles des autres util
 le bot peut techniquement les lire dans `donnees/`.
 
 ## Recevoir les annonces automatiquement
+
+Sans aucun réglage, le bot relève chaque jour les annonces parisiennes de Hosman (une soixantaine fin 2026),
+visibles par tous. Pour les autres sites, il faut des alertes e-mail :
 
 Le bot relève une boîte e-mail toutes les 15 minutes, et avant chaque recherche. Il ne supprime rien, n'envoie
 rien et n'ouvre aucun lien. Il reconnaît leboncoin, Orpi, Guy Hoquet, Laforêt et Century 21.

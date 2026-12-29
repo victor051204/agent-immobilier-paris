@@ -5,10 +5,13 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+PARIS = ZoneInfo("Europe/Paris")
 ETAGE_ELEVE = 5  # à partir de cet étage, l'absence d'ascenseur est signalée
 SEUIL_CHARGES_M2 = 60  # € par m² et par an
 JOURS_ACTIVE = 30  # une annonce plus ancienne n'est plus présentée
+JOURS_VUE = 7  # annonce d'un site relevé chaque jour : absente depuis ce délai, elle a disparu
 
 # --- Analyse d'un bien ---
 

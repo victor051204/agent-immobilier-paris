@@ -4,7 +4,6 @@ import logging
 import re
 import secrets
 from datetime import UTC, datetime, time
-from zoneinfo import ZoneInfo
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ChatType
@@ -21,12 +20,12 @@ from telegram.ext import (
 )
 
 from . import biens
+from .config import PARIS
 from .extraction.alertes import SOURCES
 from .extraction.commun import extraire, extraire_lien
 from .marche import analyser
 
 journal = logging.getLogger(__name__)
-PARIS = ZoneInfo("Europe/Paris")
 TAILLE_MAX = 30_000
 PAGE = 5
 
@@ -38,14 +37,14 @@ AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 /analyse : estimer le prix, le loyer et le rendement d'un bien, par exemple /analyse 12
 /ajouter : coller une annonce pour l'enregistrer
 /fin : terminer le collage
-/sources : voir l'état des alertes e-mail
+/sources : voir d'où viennent les annonces et si tout fonctionne
 /annuler : abandonner la saisie en cours
 /effacer : supprimer toutes tes données
 /aide : revoir ce message
 
-Pour commencer, colle toi-même les annonces qui t'intéressent avec /ajouter : je ne parcours pas les sites.
+Chaque jour, je relève seul les annonces parisiennes de Hosman. Les autres sites l'interdisent ou me bloquent : colle leurs annonces avec /ajouter.
 
-Je n'ouvre aucun lien et je ne contacte personne.
+Je n'ouvre pas les liens que tu colles et je ne contacte personne.
 
 Les autres utilisateurs ne voient ni tes critères ni tes annonces. La personne qui héberge ce bot peut techniquement y accéder."""
 
@@ -134,8 +133,9 @@ def _jour(date):
     return f"{date.astimezone(PARIS):%d/%m/%Y}"
 
 
-def _moment(texte):
-    return f"{datetime.fromisoformat(texte).astimezone(PARIS):%d/%m/%Y à %H:%M}"
+def _moment(date):
+    date = datetime.fromisoformat(date) if isinstance(date, str) else date
+    return f"{date.astimezone(PARIS):%d/%m/%Y à %H:%M}"
 
 
 def presenter(bien, criteres, seuil_charges):
@@ -147,7 +147,7 @@ def presenter(bien, criteres, seuil_charges):
     if avis.a_verifier:
         lignes.append(f"À vérifier : {', '.join(avis.a_verifier)}")
     for a in bien.annonces:
-        recue = "" if a.source == biens.SOURCE_MANUELLE else "reçue "
+        recue = {biens.SOURCE_MANUELLE: ""}.get(a.source, "vue " if a.source in biens.SOURCES_PUBLIQUES else "reçue ")
         lignes.append(f"Source : {a.source}, {recue}le {_jour(a.derniere_reception)}")
         if a.lien:
             lignes.append(a.lien)
@@ -218,10 +218,11 @@ def _clavier(boutons, colonnes=2):
 
 
 class Conversation:
-    def __init__(self, bot, reglages, stockage, horloge, releve):
+    def __init__(self, bot, reglages, stockage, horloge, releve, collecte=None):
         self.bot = bot
         self.reglages, self.stockage, self.horloge = reglages, stockage, horloge
         self.releve = releve  # renvoie les noms des sources en échec
+        self.collecte = collecte  # ne fait rien si le site a déjà été relevé aujourd'hui
         self.en_recherche = set()
         self.suites = {}  # personne -> (jeton du bouton, numéros restant à montrer)
 
@@ -356,6 +357,7 @@ class Conversation:
     async def _chercher(self, update, uid):
         self.suites.pop(uid, None)
         echecs = await self.releve() if self.releve and self.reglages.voit_alertes(uid) else []
+        echecs = [*echecs, *self._collectes_en_echec()]
         if echecs:
             await self._dire(
                 update, f"Relevé impossible pour : {', '.join(echecs)}. Je réponds avec les annonces déjà connues."
@@ -365,7 +367,9 @@ class Conversation:
         trouves = biens.selectionner(connus, criteres)
         if not connus:
             await self._dire(
-                update, f"Je n'ai aucune annonce de moins de {biens.JOURS_ACTIVE} jours. Ajoutes-en une avec /ajouter."
+                update,
+                "Je n'ai aucune annonce récente pour l'instant. Je relève les sites une fois par jour ; "
+                "tu peux aussi en ajouter une avec /ajouter.",
             )
         elif not trouves:
             noms, nombre = biens.criteres_bloquants(connus, criteres)
@@ -424,9 +428,9 @@ class Conversation:
             await self._dire(update, "Indique le numéro du bien, par exemple /analyse 12.")
             return
         # Même réponse pour un bien absent et pour celui ajouté par quelqu'un d'autre.
-        permis = (None, uid) if self.reglages.voit_alertes(uid) else (uid,)
+        alertes = self.reglages.voit_alertes(uid)
         for bien in self.stockage.biens():
-            if bien.id == int(saisie) and bien.ajoute_par in permis:
+            if bien.id == int(saisie) and biens.accessible(bien, uid, alertes):
                 texte = analyser(bien, self.stockage, self.horloge().astimezone(PARIS).date())
                 await self._dire(update, texte)
                 return
@@ -434,6 +438,17 @@ class Conversation:
 
     async def sources(self, update, context):
         uid = update.effective_user.id
+        lignes = ["Sites relevés chaque jour"]
+        collectes = self.stockage.collectes()
+        for source in biens.SOURCES_PUBLIQUES:
+            etat = collectes.get(source)
+            if etat and etat["reussi"]:
+                lignes.append(f"{source} : {etat['nombre']} annonces à Paris, relevées le {_moment(etat['reussi'])}")
+            else:
+                lignes.append(f"{source} : pas encore relevé")
+            if etat and etat["echoue"]:
+                lignes.append(f"Dernier essai en échec : {_moment(etat['echoue'])}")
+        await self._dire(update, "\n".join(lignes))
         if not self.reglages.voit_alertes(uid):
             await self._dire(
                 update,
@@ -442,7 +457,7 @@ class Conversation:
             )
             return
         etat, receptions = self.stockage.etat_courrier(), self.stockage.receptions()
-        lignes = [f"Dernier relevé réussi : {_moment(etat['reussi']) if etat['reussi'] else 'aucun'}"]
+        lignes = ["Alertes e-mail", f"Dernier relevé réussi : {_moment(etat['reussi']) if etat['reussi'] else 'aucun'}"]
         if etat["echoue"]:
             lignes.append(f"Dernier essai en échec : {_moment(etat['echoue'])}")
         lignes.append("")
@@ -494,19 +509,25 @@ class Conversation:
         personnes = attendus()
         if not personnes:
             return
+        if self.collecte:  # au démarrage du PC, le résumé attend les annonces du jour
+            await self.collecte()
         echecs = await self.releve() if self.releve and any(map(self.reglages.voit_alertes, personnes)) else []
         for uid in attendus():  # relu : un réglage a pu changer pendant le relevé
             if uid in self.en_recherche:
                 continue
             self.en_recherche.add(uid)
             try:
-                await self._envoyer_resume(uid, echecs if self.reglages.voit_alertes(uid) else [])
+                des_alertes = echecs if self.reglages.voit_alertes(uid) else []
+                await self._envoyer_resume(uid, [*des_alertes, *self._collectes_en_echec()])
             except Forbidden:  # bot bloqué par la personne : inutile d'insister aujourd'hui
                 self._noter_resume(uid)
             except Exception as erreur:
                 journal.error("Résumé non envoyé : %s", type(erreur).__name__)
             finally:
                 self.en_recherche.discard(uid)
+
+    def _collectes_en_echec(self):
+        return [source for source, etat in self.stockage.collectes().items() if etat["echoue"]]
 
     def _noter_resume(self, uid):
         self.stockage.noter_resume(uid, self.horloge().astimezone(PARIS).date())
@@ -678,7 +699,7 @@ async def signaler_erreur(update, context):
     journal.error("Erreur pendant un échange : %s", type(context.error).__name__)
 
 
-def creer_application(reglages, stockage, requete=None, horloge=None, releve=None):
+def creer_application(reglages, stockage, requete=None, horloge=None, releve=None, collecte=None):
     constructeur = (
         Application.builder()
         .token(reglages.jeton)
@@ -687,7 +708,7 @@ def creer_application(reglages, stockage, requete=None, horloge=None, releve=Non
     if requete:
         constructeur = constructeur.request(requete).get_updates_request(requete)
     application = constructeur.build()
-    c = Conversation(application.bot, reglages, stockage, horloge or (lambda: datetime.now(UTC)), releve)
+    c = Conversation(application.bot, reglages, stockage, horloge or (lambda: datetime.now(UTC)), releve, collecte)
     application.add_handler(TypeHandler(Update, c.controler_acces), group=-1)
     application.add_handlers(
         [

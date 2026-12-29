@@ -126,6 +126,8 @@ vérifier les fourchettes, les calculs et les sources affichés.
 
 - **FR-006**: Les utilisateurs MUST pouvoir lancer une recherche à tout moment par une commande. Elle
   porte sur les annonces déjà reçues des sources, y compris celles arrivées depuis le dernier relevé.
+- **FR-024**: L'agent MUST relever chaque jour les annonces des sites dont les conditions et `robots.txt` ne
+  l'interdisent pas, et les montrer à tous. Il MUST s'arrêter en cas de refus et le signaler.
 - **FR-022**: Les utilisateurs MUST pouvoir ajouter une annonce en collant son texte et, s'ils le
   souhaitent, son lien. L'agent MUST NOT ouvrir ce lien. Il MUST présenter les informations reconnues
   et permettre de les corriger ou d'annuler avant l'enregistrement.

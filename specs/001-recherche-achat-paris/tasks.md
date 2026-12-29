@@ -150,6 +150,8 @@ Phase 1 → Phase 2 → US1 étape A → US1 étape B ─┬→ US1 étape C →
 ## Changement du 29 décembre 2026
 
 - [X] T053 Ouvrir le bot à toute personne qui a son lien : retirer `TELEGRAM_UTILISATEURS`, envoyer le résumé à chaque abonné, tester la séparation des données (FR-001, SC-007)
+- [X] T054 [US1] Vérifier les conditions et `robots.txt` des sites candidats, puis noter le résultat dans `research.md`
+- [X] T055 [US1] Collecter Hosman une fois par jour : `src/agent_immobilier/collecte.py`, `src/agent_immobilier/extraction/hosman.py` et `tests/test_collecte.py` (FR-024)
 
 ## Implementation Strategy
 

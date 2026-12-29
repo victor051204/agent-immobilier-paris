@@ -7,9 +7,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
-from .config import ETAGE_ELEVE, JOURS_ACTIVE, SEUIL_CHARGES_M2
+from .config import ETAGE_ELEVE, JOURS_ACTIVE, JOURS_VUE, SEUIL_CHARGES_M2
 
 SOURCE_MANUELLE = "Ajoutée à la main"
+SOURCES_PUBLIQUES = ("Hosman",)  # sites relevés directement, visibles par tous
 EXTERIEURS = ("terrasse", "balcon", "jardin")
 ATOUTS = (*EXTERIEURS, "dernier étage", "vue dégagée", "cave", "stationnement", "sans travaux")
 REMARQUES = ("travaux", "déjà loué", "viager")
@@ -300,8 +301,18 @@ def meme_bien(a, b):
     return None not in _identite(a) and _identite(a) == _identite(b)
 
 
-def est_active(derniere_reception, maintenant):
-    return maintenant - derniere_reception < timedelta(days=JOURS_ACTIVE)
+def est_active(annonce, maintenant):
+    jours = JOURS_VUE if annonce.source in SOURCES_PUBLIQUES else JOURS_ACTIVE
+    return maintenant - annonce.derniere_reception < timedelta(days=jours)
+
+
+def est_public(bien):
+    """Relevé sur un site ouvert à tous ; ces annonces ne sont jamais mêlées à celles des e-mails."""
+    return bien.ajoute_par is None and bool(bien.annonces) and all(a.source in SOURCES_PUBLIQUES for a in bien.annonces)
+
+
+def accessible(bien, uid, alertes):
+    return bien.ajoute_par == uid or est_public(bien) or (alertes and bien.ajoute_par is None)
 
 
 def _empreinte(f):
@@ -336,13 +347,14 @@ def enregistrer_ajout(stockage, uid, fiche, lien, date):
 
 
 def enregistrer_alerte(stockage, source, reference, fiche, lien, date):
-    """Enregistre une annonce reçue par e-mail et renvoie le numéro du bien."""
+    """Enregistre une annonce reçue par e-mail ou collectée, et renvoie le numéro du bien."""
     with stockage.transaction():
         numero = stockage.bien_de_l_annonce(source, reference)
         if numero is None:
             for bien in stockage.biens():
                 recu_ailleurs = bien.ajoute_par is None and source not in {a.source for a in bien.annonces}
-                if recu_ailleurs and meme_bien(bien, fiche):
+                meme_public = est_public(bien) == (source in SOURCES_PUBLIQUES)
+                if recu_ailleurs and meme_public and meme_bien(bien, fiche):
                     numero = bien.id
                     break
         if numero is None:
@@ -354,18 +366,23 @@ def enregistrer_alerte(stockage, source, reference, fiche, lien, date):
 
 
 def visibles(stockage, uid, maintenant, alertes=False):
-    """Biens actifs ajoutés par `uid` et, si `alertes`, ceux reçus par e-mail qu'il n'a pas ajoutés lui-même."""
-    permis = (None, uid) if alertes else (uid,)
+    """Biens actifs de `uid`, des sites publics et, si `alertes`, des e-mails, sans doublon."""
     actifs = [
         b
         for b in stockage.biens()
-        if b.ajoute_par in permis and any(est_active(a.derniere_reception, maintenant) for a in b.annonces)
+        if accessible(b, uid, alertes) and any(est_active(a, maintenant) for a in b.annonces)
     ]
     prives = [b for b in actifs if b.ajoute_par == uid]
 
     def remplace(recu):
         liens = {a.lien for a in recu.annonces if a.lien}
-        return any(meme_bien(recu, p) or liens & {a.lien for a in p.annonces} for p in prives)
+        if any(meme_bien(recu, p) or liens & {a.lien for a in p.annonces} for p in prives):
+            return True
+        # Même bien sur un site public et par e-mail : le premier connu reste, pour ne pas l'annoncer deux fois.
+        return any(
+            b.ajoute_par is None and b.id < recu.id and est_public(b) != est_public(recu) and meme_bien(recu, b)
+            for b in actifs
+        )
 
     return [b for b in actifs if b.ajoute_par == uid or not remplace(b)]
 

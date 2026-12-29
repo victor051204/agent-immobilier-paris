@@ -11,6 +11,7 @@ import sys
 from telegram.error import InvalidToken
 
 from .bot import creer_application
+from .collecte import Collecteur
 from .config import ErreurReglage, lire_reglages
 from .courrier import Releveur
 from .marche import mettre_a_jour
@@ -43,23 +44,25 @@ async def verifier_resumes(envoyer, pause=asyncio.sleep):
         await pause(60)
 
 
-async def relever_regulierement(releve, pause=asyncio.sleep):
+async def relever_regulierement(releve, pause=asyncio.sleep, nom="Relevé des alertes"):
     while True:
         try:
             await releve()
         except Exception as erreur:
-            journal.error("Relevé des alertes : %s", type(erreur).__name__)
+            journal.error("%s : %s", nom, type(erreur).__name__)
         await pause(15 * 60)
 
 
-def programmer(application, releve=None):
-    """Résumés chaque minute et alertes tous les quarts d'heure, du démarrage à l'arrêt du bot."""
+def programmer(application, releve=None, collecte=None):
+    """Résumés chaque minute, alertes et collecte vérifiées tous les quarts d'heure, tant que le bot tourne."""
     taches = []
 
     async def demarrer(application):
         taches.append(asyncio.create_task(verifier_resumes(application.bot_data["envoyer_resumes"])))
         if releve:
             taches.append(asyncio.create_task(relever_regulierement(releve)))
+        if collecte:
+            taches.append(asyncio.create_task(relever_regulierement(collecte, nom="Collecte quotidienne")))
 
     async def arreter(application):
         for tache in taches:
@@ -88,8 +91,9 @@ def main(arguments=()):
         if arguments:
             return mettre_a_jour(stockage)
         releve = Releveur(reglages, stockage) if reglages.alertes_adresse else None
-        application = creer_application(reglages, stockage, releve=releve)
-        programmer(application, releve)
+        collecte = Collecteur(stockage)
+        application = creer_application(reglages, stockage, releve=releve, collecte=collecte)
+        programmer(application, releve, collecte)
         application.run_polling(allowed_updates=["message", "callback_query"], bootstrap_retries=-1)
     except InvalidToken:
         return "Telegram refuse TELEGRAM_JETON : vérifie-le auprès de @BotFather."

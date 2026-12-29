@@ -12,7 +12,7 @@ Toute personne peut écrire au bot en conversation privée. Un groupe ne reçoit
 | `/resume` | Affiche l'état du résumé |
 | `/resume 08:00` | Active le résumé à cette heure |
 | `/resume stop` | Suspend le résumé |
-| `/sources` | Dernière réception et problèmes de chaque source |
+| `/sources` | Dernière collecte des sites, dernière réception et problèmes de chaque source |
 | `/effacer` | Supprime ses données, après confirmation |
 
 ## Ajouter une annonce

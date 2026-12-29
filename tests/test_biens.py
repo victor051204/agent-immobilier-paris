@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -137,9 +138,18 @@ def test_meme_bien_seulement_si_tout_est_connu():
     assert not meme_bien(fiche(etage=None), fiche(etage=None))
 
 
+def vue(jours, source="Orpi"):
+    return SimpleNamespace(source=source, derniere_reception=JOUR - timedelta(days=jours))
+
+
 def test_annonce_ancienne_apres_30_jours():
-    assert est_active(JOUR - timedelta(days=29), JOUR)
-    assert not est_active(JOUR - timedelta(days=30), JOUR)
+    assert est_active(vue(29), JOUR)
+    assert not est_active(vue(30), JOUR)
+
+
+def test_annonce_disparue_du_site_apres_7_jours():
+    assert est_active(vue(6, "Hosman"), JOUR)
+    assert not est_active(vue(7, "Hosman"), JOUR)
 
 
 def test_ajout_prive(stockage):
