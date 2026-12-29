@@ -65,13 +65,13 @@ biens conformes, avec atouts, vigilances et informations manquantes.
 
 ### Étape C : e-mails et première source
 
-- [ ] T022 [P] [US1] Tester le relevé avec une fausse boîte dans `tests/test_courrier.py` : expéditeur inconnu, authentification absente ou négative, e-mail illisible, panne d'une source, relevés simultanés, aucune suppression
-- [ ] T023 [US1] Ajouter la table Relevé dans `src/agent_immobilier/stockage.py`, selon la section Relevé de `data-model.md`
-- [ ] T024 [US1] Lire la boîte en IMAP chiffré dans `src/agent_immobilier/courrier.py`, selon `contracts/alertes-email.md`
+- [X] T022 [P] [US1] Tester le relevé avec une fausse boîte dans `tests/test_courrier.py` : expéditeur inconnu, authentification absente ou négative, e-mail illisible, panne d'une source, relevés simultanés, aucune suppression
+- [X] T023 [US1] Ajouter la table Relevé dans `src/agent_immobilier/stockage.py`, selon la section Relevé de `data-model.md`
+- [X] T024 [US1] Lire la boîte en IMAP chiffré dans `src/agent_immobilier/courrier.py`, selon `contracts/alertes-email.md`
 - [ ] T025 [US1] ⛔ Attend de vraies alertes leboncoin : créer un exemple anonymisé dans `tests/exemples/leboncoin.eml` et son test dans `tests/test_extraction_leboncoin.py` ; l'original reste hors du dépôt
 - [ ] T026 [US1] Lire les alertes leboncoin dans `src/agent_immobilier/extraction/leboncoin.py` (après T025)
-- [ ] T027 [US1] Relever la boîte toutes les 15 minutes et avant chaque recherche, un seul relevé à la fois, dans `src/agent_immobilier/__main__.py` et `src/agent_immobilier/bot.py`
-- [ ] T028 [US1] Programmer `/sources` dans `src/agent_immobilier/bot.py`, avec son test dans `tests/test_bot_sources.py`
+- [X] T027 [US1] Relever la boîte toutes les 15 minutes et avant chaque recherche, un seul relevé à la fois, dans `src/agent_immobilier/__main__.py` et `src/agent_immobilier/bot.py`
+- [X] T028 [US1] Programmer `/sources` dans `src/agent_immobilier/bot.py`, avec son test dans `tests/test_bot_sources.py`
 
 **Point de contrôle C** : une alerte reçue apparaît dans `/recherche` en moins de 2 minutes (SC-002).
 
@@ -123,8 +123,8 @@ propose pas, elle est écartée et `/ajouter` la remplace. Chaque tâche compren
 
 - [X] T047 [P] Tester `/effacer` dans `tests/test_effacer.py` : confirmation, suppression complète, données des autres intactes (FR-002, FR-003)
 - [X] T048 Programmer `/effacer` dans `src/agent_immobilier/stockage.py` et `src/agent_immobilier/bot.py`, selon la section Conservation de `data-model.md`
-- [ ] T049 [P] Expliquer installation, réglages et démarrage permanent sous Linux dans `README.md`
-- [ ] T050 Vérifier l'absence de contact extérieur, de lien ouvert et de secret dans `src/agent_immobilier/` (FR-021)
+- [X] T049 [P] Expliquer installation, réglages et démarrage permanent sous Linux dans `README.md`
+- [X] T050 Vérifier l'absence de contact extérieur, de lien ouvert et de secret dans `src/agent_immobilier/` (FR-021)
 - [ ] T051 ⛔ Attend 50 annonces réelles : mesurer à la main atouts et vigilances (SC-005), sans publier les annonces, et noter seulement le résultat dans `specs/001-recherche-achat-paris/quickstart.md`
 - [ ] T052 ⛔ Attend le bot, la boîte et la machine : dérouler la validation manuelle de `specs/001-recherche-achat-paris/quickstart.md`, dont SC-001 à SC-003
 

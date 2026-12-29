@@ -335,12 +335,31 @@ def enregistrer_ajout(stockage, uid, fiche, lien, date):
     return numero, nouveau
 
 
-def visibles(stockage, uid, maintenant):
-    """Biens actifs reçus par tous et ajoutés par `uid`, dont la version remplace celle reçue."""
+def enregistrer_alerte(stockage, source, reference, fiche, lien, date):
+    """Enregistre une annonce reçue par e-mail et renvoie le numéro du bien."""
+    with stockage.transaction():
+        numero = stockage.bien_de_l_annonce(source, reference)
+        if numero is None:
+            for bien in stockage.biens():
+                recu_ailleurs = bien.ajoute_par is None and source not in {a.source for a in bien.annonces}
+                if recu_ailleurs and meme_bien(bien, fiche):
+                    numero = bien.id
+                    break
+        if numero is None:
+            numero = stockage.ajouter_bien(fiche, None, date)
+        else:
+            stockage.completer_bien(numero, fiche, date)
+        stockage.ajouter_annonce(source, reference, numero, lien, date)
+    return numero
+
+
+def visibles(stockage, uid, maintenant, alertes=False):
+    """Biens actifs ajoutés par `uid` et, si `alertes`, ceux reçus par e-mail qu'il n'a pas ajoutés lui-même."""
+    permis = (None, uid) if alertes else (uid,)
     actifs = [
         b
         for b in stockage.biens()
-        if b.ajoute_par in (None, uid) and any(est_active(a.derniere_reception, maintenant) for a in b.annonces)
+        if b.ajoute_par in permis and any(est_active(a.derniere_reception, maintenant) for a in b.annonces)
     ]
     prives = [b for b in actifs if b.ajoute_par == uid]
 
@@ -366,11 +385,12 @@ def est_de_retour(bien, precedente):
     )
 
 
-def nouveautes(stockage, uid, maintenant):
+def nouveautes(stockage, uid, maintenant, alertes=False):
     """Biens conformes jamais montrés à `uid`, ou dont le prix a changé, ou revenus en vente."""
 
     def est_neuf(bien):
         precedente = stockage.derniere_presentation(uid, bien.id)
         return precedente is None or prix_change(bien, precedente) or est_de_retour(bien, precedente)
 
-    return [b for b in selectionner(visibles(stockage, uid, maintenant), stockage.criteres(uid)) if est_neuf(b)]
+    connus = visibles(stockage, uid, maintenant, alertes)
+    return [b for b in selectionner(connus, stockage.criteres(uid)) if est_neuf(b)]

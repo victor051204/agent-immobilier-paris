@@ -67,7 +67,7 @@ class FauxTelegram:
         self.stockage = stockage
         self.requete = FausseRequete()
         self.boucle = asyncio.new_event_loop()
-        reglages = Reglages(jeton="1:test")
+        reglages = Reglages(jeton="1:test", alertes_visibles_par=frozenset({ALICE, BOB}))
         self.maintenant = datetime(2026, 12, 28, 12, tzinfo=UTC)
         self.sources_en_echec, self.releves = [], 0
         self.pendant_releve = None  # message ou bouton reçu au milieu d'une recherche

@@ -27,7 +27,7 @@ Noms : budget maximum, surface minimale, arrondissements, pièces, étage, ascen
 | `id` | Numéro court utilisé dans les commandes |
 | `prix`, `surface` | Positifs ; valeur anormale signalée et exclue des estimations |
 | `arrondissement` | 1 à 20, sinon bien ignoré |
-| `ajoute_par` | Vide si reçu par e-mail ; sinon `telegram_id`, seul à voir ce bien |
+| `ajoute_par` | Vide si reçu par e-mail, visible des seules personnes de `ALERTES_VISIBLES_PAR` ; sinon `telegram_id`, seul à voir ce bien |
 | `retour` | Date où le bien est réapparu après 30 jours sans annonce active |
 | `pieces`, `etage`, `ascenseur`, `dpe`, `charges_annuelles` | Vide = « non précisé » |
 | `mentions` | Particularités citées par l'annonce (balcon, travaux…). Atouts et vigilances en sont déduits à l'affichage, jamais enregistrés |
@@ -57,7 +57,8 @@ chaque utilisateur.
 
 ## Relevé
 
-`source`, `date`, `resultat`, `emails_lus`, `emails_illisibles`. Sans contenu ni secret.
+Par source : `source`, `reception` (dernier e-mail), `lus`, `illisibles`. Pour la boîte : dernier message
+traité (`validite`, `uid`), dernier relevé `reussi`, dernier échec (`echoue`). Sans contenu ni secret.
 
 ## Vente DVF
 

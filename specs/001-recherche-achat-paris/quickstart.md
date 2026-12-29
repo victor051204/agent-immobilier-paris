@@ -1,8 +1,8 @@
 # Quickstart: valider la première version
 
-Commandes codées : `/start`, `/aide`, `/criteres`, `/recherche`, `/resume`, `/analyse`, `/ajouter`, `/fin`, `/effacer` et `/annuler`.
-`/recherche` et `/resume` portent seulement sur les annonces collées à la main. Pour ces commandes, le jeton du bot suffit ; le démarrage est décrit dans le
-[README](../../README.md). La boîte e-mail et les autres essais ci-dessous attendent les étapes suivantes.
+Commandes codées : `/start`, `/aide`, `/criteres`, `/recherche`, `/resume`, `/analyse`, `/ajouter`, `/fin`, `/sources`, `/effacer` et `/annuler`.
+`/recherche` et `/resume` portent sur les annonces collées à la main et, si une boîte est réglée, sur les alertes reçues. Sans boîte, le jeton du
+bot suffit ; tout est décrit dans le [README](../../README.md). La lecture des alertes reste à valider sur de vrais e-mails.
 
 ## Préparation
 

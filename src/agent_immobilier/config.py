@@ -39,6 +39,16 @@ class Reglages:
     jeton: str = field(repr=False)
     seuil_charges: float = SEUIL_CHARGES_M2
     chemin_base: Path = Path("donnees/agent.sqlite3")
+    # Boîte e-mail des alertes, facultative.
+    alertes_adresse: str = field(default="", repr=False)
+    alertes_mot_de_passe: str = field(default="", repr=False)
+    alertes_serveur: str = "imap.gmail.com"
+    alertes_authentification: str = "mx.google.com"
+    alertes_visibles_par: frozenset = field(default=frozenset(), repr=False)
+
+    def voit_alertes(self, uid):
+        """Les annonces reçues par e-mail ne sont pas rediffusées aux autres utilisateurs."""
+        return uid in self.alertes_visibles_par
 
 
 def _lire_env(chemin):
@@ -53,6 +63,35 @@ def _lire_env(chemin):
                 valeur = valeur[1:-1]
             valeurs[nom.strip()] = valeur
     return valeurs
+
+
+def _lire_alertes(valeurs):
+    def lire(nom, defaut=""):
+        return valeurs.get(nom, "").strip() or defaut
+
+    adresse = lire("ALERTES_ADRESSE")
+    mot_de_passe = lire("ALERTES_MOT_DE_PASSE")
+    if not adresse and not mot_de_passe:
+        return {}
+    if "@" not in adresse or not mot_de_passe:
+        raise ErreurReglage("ALERTES_ADRESSE et ALERTES_MOT_DE_PASSE vont ensemble : remplis les deux, ou aucun.")
+    serveur = lire("ALERTES_SERVEUR", "imap.gmail.com")
+    if serveur == "imap.gmail.com":
+        mot_de_passe = re.sub(r"\s", "", mot_de_passe)  # Google l'affiche en quatre groupes
+    if not mot_de_passe.isascii():
+        raise ErreurReglage("ALERTES_MOT_DE_PASSE contient un caractère accentué, non accepté.")
+    personnes = lire("ALERTES_VISIBLES_PAR")
+    if not re.fullmatch(r"[0-9]+(\s*,\s*[0-9]+)*", personnes):
+        raise ErreurReglage(
+            "ALERTES_VISIBLES_PAR doit contenir ton identifiant Telegram, donné par /sources (plusieurs : 12, 34)."
+        )
+    return {
+        "alertes_adresse": adresse,
+        "alertes_mot_de_passe": mot_de_passe,
+        "alertes_serveur": serveur,
+        "alertes_authentification": lire("ALERTES_AUTHENTIFICATION", "mx.google.com"),
+        "alertes_visibles_par": frozenset(int(x) for x in personnes.split(",")),
+    }
 
 
 def lire_reglages(environnement, chemin_env=".env"):
@@ -70,4 +109,4 @@ def lire_reglages(environnement, chemin_env=".env"):
         raise ErreurReglage("SEUIL_CHARGES_M2 doit être un nombre positif.")
 
     chemin = valeurs.get("CHEMIN_BASE", "").strip() or "donnees/agent.sqlite3"
-    return Reglages(jeton, seuil, Path(chemin))
+    return Reglages(jeton, seuil, Path(chemin), **_lire_alertes(valeurs))

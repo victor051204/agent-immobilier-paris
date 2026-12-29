@@ -77,6 +77,19 @@ CREATE TABLE IF NOT EXISTS loyer (
     reference REAL NOT NULL,
     majore REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS releve (
+    source TEXT PRIMARY KEY,
+    reception TEXT NOT NULL,
+    lus INTEGER NOT NULL,
+    illisibles INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS courrier (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    validite INTEGER NOT NULL DEFAULT 0,
+    uid INTEGER NOT NULL DEFAULT 0,
+    reussi TEXT,
+    echoue TEXT
+);
 """
 
 # Colonnes ajoutées après la première version, absentes des bases déjà créées.
@@ -296,6 +309,33 @@ class Stockage:
             "SELECT * FROM loyer WHERE arrondissement = ? AND ? BETWEEN debut AND fin",
             (arrondissement, jour.isoformat()),
         ).fetchall()
+
+    # --- Alertes e-mail ---
+
+    def etat_courrier(self):
+        """`reussi` et `echoue` : dates du dernier relevé réussi, et de l'échec survenu depuis."""
+        self.connexion.execute("INSERT OR IGNORE INTO courrier (id) VALUES (1)")
+        return dict(self.connexion.execute("SELECT * FROM courrier").fetchone())
+
+    def noter_courrier(self, validite, uid, date):
+        self.etat_courrier()
+        self.connexion.execute(
+            "UPDATE courrier SET validite = ?, uid = ?, reussi = ?, echoue = NULL", (validite, uid, _texte(date))
+        )
+
+    def noter_echec_courrier(self, date):
+        self.etat_courrier()
+        self.connexion.execute("UPDATE courrier SET echoue = ?", (_texte(date),))
+
+    def noter_reception(self, source, date, lisible):
+        self.connexion.execute(
+            "INSERT INTO releve VALUES (?, ?, ?, ?) ON CONFLICT (source) DO UPDATE SET "
+            "reception = excluded.reception, lus = lus + excluded.lus, illisibles = illisibles + excluded.illisibles",
+            (source, _texte(date), int(lisible), int(not lisible)),
+        )
+
+    def receptions(self):
+        return {x["source"]: dict(x) for x in self.connexion.execute("SELECT * FROM releve")}
 
     def derniere_presentation(self, uid, bien_id):
         return self.connexion.execute(

@@ -21,6 +21,7 @@ from telegram.ext import (
 )
 
 from . import biens
+from .extraction.alertes import SOURCES
 from .extraction.commun import extraire, extraire_lien
 from .marche import analyser
 
@@ -37,9 +38,12 @@ AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 /analyse : estimer le prix, le loyer et le rendement d'un bien, par exemple /analyse 12
 /ajouter : coller une annonce pour l'enregistrer
 /fin : terminer le collage
+/sources : voir l'état des alertes e-mail
 /annuler : abandonner la saisie en cours
 /effacer : supprimer toutes tes données
 /aide : revoir ce message
+
+Pour commencer, colle toi-même les annonces qui t'intéressent avec /ajouter : je ne parcours pas les sites.
 
 Je n'ouvre aucun lien et je ne contacte personne.
 
@@ -128,6 +132,10 @@ def decrire(f, seuil_charges):
 
 def _jour(date):
     return f"{date.astimezone(PARIS):%d/%m/%Y}"
+
+
+def _moment(texte):
+    return f"{datetime.fromisoformat(texte).astimezone(PARIS):%d/%m/%Y à %H:%M}"
 
 
 def presenter(bien, criteres, seuil_charges):
@@ -347,13 +355,13 @@ class Conversation:
 
     async def _chercher(self, update, uid):
         self.suites.pop(uid, None)
-        echecs = await self.releve() if self.releve else []
+        echecs = await self.releve() if self.releve and self.reglages.voit_alertes(uid) else []
         if echecs:
             await self._dire(
                 update, f"Relevé impossible pour : {', '.join(echecs)}. Je réponds avec les annonces déjà connues."
             )
         criteres = self.stockage.criteres(uid)
-        connus = biens.visibles(self.stockage, uid, self.horloge())
+        connus = biens.visibles(self.stockage, uid, self.horloge(), self.reglages.voit_alertes(uid))
         trouves = biens.selectionner(connus, criteres)
         if not connus:
             await self._dire(
@@ -400,7 +408,8 @@ class Conversation:
         del self.suites[uid]
         # Les critères ou les annonces ont pu changer depuis la page précédente.
         criteres = self.stockage.criteres(uid)
-        actuels = biens.selectionner(biens.visibles(self.stockage, uid, self.horloge()), criteres)
+        connus = biens.visibles(self.stockage, uid, self.horloge(), self.reglages.voit_alertes(uid))
+        actuels = biens.selectionner(connus, criteres)
         trouves = [b for b in actuels if b.id in reste]
         if trouves:
             await self._montrer(uid, trouves, criteres)
@@ -415,12 +424,37 @@ class Conversation:
             await self._dire(update, "Indique le numéro du bien, par exemple /analyse 12.")
             return
         # Même réponse pour un bien absent et pour celui ajouté par quelqu'un d'autre.
+        permis = (None, uid) if self.reglages.voit_alertes(uid) else (uid,)
         for bien in self.stockage.biens():
-            if bien.id == int(saisie) and bien.ajoute_par in (None, uid):
+            if bien.id == int(saisie) and bien.ajoute_par in permis:
                 texte = analyser(bien, self.stockage, self.horloge().astimezone(PARIS).date())
                 await self._dire(update, texte)
                 return
         await self._dire(update, f"Je ne trouve pas de bien #{saisie}. Les numéros sont dans /recherche.")
+
+    async def sources(self, update, context):
+        uid = update.effective_user.id
+        if not self.reglages.voit_alertes(uid):
+            await self._dire(
+                update,
+                "Les alertes e-mail ne sont pas actives pour toi : ajoute tes annonces avec /ajouter.\n"
+                f"Ton identifiant Telegram : {uid}",
+            )
+            return
+        etat, receptions = self.stockage.etat_courrier(), self.stockage.receptions()
+        lignes = [f"Dernier relevé réussi : {_moment(etat['reussi']) if etat['reussi'] else 'aucun'}"]
+        if etat["echoue"]:
+            lignes.append(f"Dernier essai en échec : {_moment(etat['echoue'])}")
+        lignes.append("")
+        for source in SOURCES:
+            if r := receptions.get(source):
+                lignes.append(
+                    f"{source} : dernier e-mail le {_moment(r['reception'])}, "
+                    f"{r['lus']} lu(s), {r['illisibles']} non compris"
+                )
+            else:
+                lignes.append(f"{source} : aucun e-mail reçu")
+        await self._dire(update, "\n".join(lignes))
 
     async def resume(self, update, context):
         uid, saisie = update.effective_user.id, " ".join(context.args)
@@ -457,15 +491,16 @@ class Conversation:
                 if uid not in self.en_recherche and resume_du(self.stockage.utilisateur(uid), self.horloge())
             ]
 
-        if not attendus():
+        personnes = attendus()
+        if not personnes:
             return
-        echecs = await self.releve() if self.releve else []
+        echecs = await self.releve() if self.releve and any(map(self.reglages.voit_alertes, personnes)) else []
         for uid in attendus():  # relu : un réglage a pu changer pendant le relevé
             if uid in self.en_recherche:
                 continue
             self.en_recherche.add(uid)
             try:
-                await self._envoyer_resume(uid, echecs)
+                await self._envoyer_resume(uid, echecs if self.reglages.voit_alertes(uid) else [])
             except Forbidden:  # bot bloqué par la personne : inutile d'insister aujourd'hui
                 self._noter_resume(uid)
             except Exception as erreur:
@@ -481,7 +516,7 @@ class Conversation:
         trouves = []
         if BUDGET not in criteres:
             texte = SANS_BUDGET
-        elif trouves := biens.nouveautes(self.stockage, uid, self.horloge()):
+        elif trouves := biens.nouveautes(self.stockage, uid, self.horloge(), self.reglages.voit_alertes(uid)):
             n = len(trouves)
             texte = f"{n} nouveauté{'s' if n > 1 else ''} pour toi."
         else:
@@ -662,6 +697,7 @@ def creer_application(reglages, stockage, requete=None, horloge=None, releve=Non
             CommandHandler("recherche", c.recherche, block=False),
             CommandHandler("resume", c.resume),
             CommandHandler("analyse", c.analyse),
+            CommandHandler("sources", c.sources),
             CommandHandler("ajouter", c.ajouter),
             CommandHandler("effacer", c.effacer),
             CommandHandler("fin", c.fin),

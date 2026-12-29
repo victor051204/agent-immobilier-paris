@@ -1,0 +1,20 @@
+[Unit]
+Description=Bot Telegram agent-immobilier-paris
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=agent
+WorkingDirectory=/opt/agent-immobilier/bot
+ExecStart=/opt/agent-immobilier/bot/.venv/bin/python -m agent_immobilier
+Restart=always
+RestartSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/agent-immobilier/bot/donnees
+
+[Install]
+WantedBy=multi-user.target

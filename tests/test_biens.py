@@ -145,9 +145,9 @@ def test_annonce_ancienne_apres_30_jours():
 def test_ajout_prive(stockage):
     numero, nouveau = enregistrer_ajout(stockage, ALICE, fiche(), "https://exemple.fr/1", JOUR)
     assert nouveau
-    assert [b.id for b in visibles(stockage, ALICE, JOUR)] == [numero]
-    assert visibles(stockage, BOB, JOUR) == []
-    assert visibles(stockage, ALICE, JOUR + timedelta(days=30)) == []
+    assert [b.id for b in visibles(stockage, ALICE, JOUR, alertes=True)] == [numero]
+    assert visibles(stockage, BOB, JOUR, alertes=True) == []
+    assert visibles(stockage, ALICE, JOUR + timedelta(days=30), alertes=True) == []
 
 
 def test_meme_lien_ajoute_par_deux_personnes(stockage):
@@ -161,7 +161,7 @@ def test_annonce_connue_completee_sans_doublon(stockage, lien):
     premier, _ = enregistrer_ajout(stockage, ALICE, fiche(charges_annuelles=900), lien, JOUR)
     second, nouveau = enregistrer_ajout(stockage, ALICE, fiche(dpe="D"), lien, JOUR)
     assert (second, nouveau) == (premier, False)
-    (bien,) = visibles(stockage, ALICE, JOUR)
+    (bien,) = visibles(stockage, ALICE, JOUR, alertes=True)
     assert (bien.dpe, bien.charges_annuelles) == ("D", 900)
 
 
@@ -177,7 +177,7 @@ def test_deux_sites_un_seul_bien_mais_deux_annonces_d_un_site_separees(stockage)
     b, nouveau = enregistrer_ajout(stockage, ALICE, fiche(), "https://deux.fr/9", JOUR)
     c, _ = enregistrer_ajout(stockage, ALICE, fiche(), "https://un.fr/2", JOUR)
     assert a == b and not nouveau and c != a
-    bien = next(x for x in visibles(stockage, ALICE, JOUR) if x.id == a)
+    bien = next(x for x in visibles(stockage, ALICE, JOUR, alertes=True) if x.id == a)
     assert [x.lien for x in bien.annonces] == ["https://un.fr/1", "https://deux.fr/9"]
 
 
@@ -185,9 +185,9 @@ def test_version_privee_remplace_le_bien_recu_pour_son_auteur(stockage):
     recu = stockage.ajouter_bien(fiche(), None, JOUR)
     stockage.ajouter_annonce("Orpi", "A1", recu, "https://un.fr/1", JOUR)
     prive, _ = enregistrer_ajout(stockage, ALICE, fiche(dpe="F"), None, JOUR)
-    assert [b.id for b in visibles(stockage, ALICE, JOUR)] == [prive]
-    assert [b.id for b in visibles(stockage, BOB, JOUR)] == [recu]
-    assert isinstance(visibles(stockage, BOB, JOUR)[0], Bien)
+    assert [b.id for b in visibles(stockage, ALICE, JOUR, alertes=True)] == [prive]
+    assert [b.id for b in visibles(stockage, BOB, JOUR, alertes=True)] == [recu]
+    assert isinstance(visibles(stockage, BOB, JOUR, alertes=True)[0], Bien)
 
 
 def test_presentation_par_utilisateur(stockage):

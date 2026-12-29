@@ -25,7 +25,7 @@ def recevoir(base, date=J0, reference="a", numero=None, prix=390000):
 
 
 def neufs(base, date=J0, qui=ALICE):
-    return [b.id for b in nouveautes(base, qui, date)]
+    return [b.id for b in nouveautes(base, qui, date, alertes=True)]
 
 
 def test_nouveau_puis_deja_presente_pour_chacun(base):

@@ -120,7 +120,7 @@ désactiver une sans toucher aux autres.
 
 | Risque | Conséquence | Réponse |
 |---|---|---|
-| Contenu réel des alertes inconnu | Étage, ascenseur, DPE ou charges souvent absents | Obtenir de vrais exemples avant d'écrire l'extraction ; afficher « non précisé » ; compléter avec `/ajouter` |
+| Contenu réel des alertes inconnu | Étage, ascenseur, DPE ou charges souvent absents | Lecture générique à l'essai, puis modules écrits sur de vrais exemples ; afficher « non précisé » ; compléter avec `/ajouter` |
 | Un site n'offre pas d'alerte | Source absente | Commencer par leboncoin, Orpi et Guy Hoquet |
 | Format d'e-mail modifié | Annonces manquées | Compter les échecs et prévenir dans Telegram |
 | Alerte trop étroite sur un site | Biens jamais reçus | Créer des alertes plus larges que ses critères |

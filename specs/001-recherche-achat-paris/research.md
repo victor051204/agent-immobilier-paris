@@ -121,7 +121,8 @@ chiffres proviennent d'extraits de recherche et servent seulement d'ordre de gra
 ## 8. Hébergement
 
 **Decision**: tout ordinateur Linux allumé en continu convient, chez un utilisateur ou loué. Le choix
-se fait au moment de l'installation.
+se fait au moment de l'installation. Le bot y tourne comme service systemd (`deploiement/`), sans port ouvert.
 
-**Coût**: données et bibliothèques gratuites. Le prix d'une machine louée n'a pas été vérifié. Aucun
+**Coût**: données et bibliothèques gratuites. Le prix d'une machine louée est à vérifier chez
+l'hébergeur au moment de la commande. Aucun
 service payant n'est requis par la conception.

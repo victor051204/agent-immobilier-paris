@@ -12,6 +12,7 @@ from telegram.error import InvalidToken
 
 from .bot import creer_application
 from .config import ErreurReglage, lire_reglages
+from .courrier import Releveur
 from .marche import mettre_a_jour
 from .stockage import Stockage
 
@@ -20,14 +21,17 @@ journal = logging.getLogger(__name__)
 
 
 class FormatSansSecret(logging.Formatter):
-    """Masque le jeton partout, y compris dans les traces d'erreur."""
+    """Masque les secrets partout, y compris dans les traces d'erreur."""
 
-    def __init__(self, jeton):
+    def __init__(self, jeton, *autres):
         super().__init__("%(asctime)s %(levelname)s %(name)s : %(message)s")
-        self.secret = jeton.partition(":")[2]
+        self.secrets = [s for s in (jeton.partition(":")[2], *autres) if s]
 
     def format(self, record):
-        return super().format(record).replace(self.secret, "***")
+        texte = super().format(record)
+        for secret in self.secrets:
+            texte = texte.replace(secret, "***")
+        return texte
 
 
 async def verifier_resumes(envoyer, pause=asyncio.sleep):
@@ -39,18 +43,29 @@ async def verifier_resumes(envoyer, pause=asyncio.sleep):
         await pause(60)
 
 
-def programmer_resumes(application):
-    """Vérifie les résumés chaque minute, du démarrage à l'arrêt du bot."""
-    tache = None
+async def relever_regulierement(releve, pause=asyncio.sleep):
+    while True:
+        try:
+            await releve()
+        except Exception as erreur:
+            journal.error("Relevé des alertes : %s", type(erreur).__name__)
+        await pause(15 * 60)
+
+
+def programmer(application, releve=None):
+    """Résumés chaque minute et alertes tous les quarts d'heure, du démarrage à l'arrêt du bot."""
+    taches = []
 
     async def demarrer(application):
-        nonlocal tache
-        tache = asyncio.create_task(verifier_resumes(application.bot_data["envoyer_resumes"]))
+        taches.append(asyncio.create_task(verifier_resumes(application.bot_data["envoyer_resumes"])))
+        if releve:
+            taches.append(asyncio.create_task(relever_regulierement(releve)))
 
     async def arreter(application):
-        if tache:
+        for tache in taches:
             tache.cancel()
-            await asyncio.wait([tache])
+        if taches:
+            await asyncio.wait(taches)
 
     application.post_init, application.post_stop = demarrer, arreter
 
@@ -64,7 +79,7 @@ def main(arguments=()):
         return f"Réglage à corriger dans le fichier .env : {erreur}"
 
     sortie = logging.StreamHandler()
-    sortie.setFormatter(FormatSansSecret(reglages.jeton))
+    sortie.setFormatter(FormatSansSecret(reglages.jeton, reglages.alertes_mot_de_passe))
     logging.basicConfig(level=logging.INFO, handlers=[sortie])
     logging.getLogger("httpx").setLevel(logging.WARNING)  # ses adresses contiennent le jeton
 
@@ -72,8 +87,9 @@ def main(arguments=()):
     try:
         if arguments:
             return mettre_a_jour(stockage)
-        application = creer_application(reglages, stockage)
-        programmer_resumes(application)
+        releve = Releveur(reglages, stockage) if reglages.alertes_adresse else None
+        application = creer_application(reglages, stockage, releve=releve)
+        programmer(application, releve)
         application.run_polling(allowed_updates=["message", "callback_query"], bootstrap_retries=-1)
     except InvalidToken:
         return "Telegram refuse TELEGRAM_JETON : vérifie-le auprès de @BotFather."
