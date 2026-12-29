@@ -41,7 +41,9 @@ AIDE = """Je t'aide à chercher un bien à acheter à Paris.
 /effacer : supprimer toutes tes données
 /aide : revoir ce message
 
-Je n'ouvre aucun lien et je ne contacte personne."""
+Je n'ouvre aucun lien et je ne contacte personne.
+
+Les autres utilisateurs ne voient ni tes critères ni tes annonces. La personne qui héberge ce bot peut techniquement y accéder."""
 
 EXPIRE = "Ce bouton a expiré. Recommence avec /recherche, /ajouter ou /criteres."
 AJOUT_EN_COURS = "Un ajout est en cours. Termine-le avec /fin, ou abandonne-le avec /annuler."
@@ -216,12 +218,11 @@ class Conversation:
         self.suites = {}  # personne -> (jeton du bouton, numéros restant à montrer)
 
     async def controler_acces(self, update, context):
-        """Ignore en silence tout ce qui ne vient pas d'une personne autorisée, en privé."""
+        """Ouvert à tous, mais en conversation privée seulement : le reste est ignoré en silence."""
         personne, chat = update.effective_user, update.effective_chat
         if (
             not (update.message or update.callback_query)
             or personne is None
-            or personne.id not in self.reglages.utilisateurs
             or chat is None
             or chat.type != ChatType.PRIVATE
         ):
@@ -452,7 +453,7 @@ class Conversation:
         def attendus():
             return [
                 uid
-                for uid in sorted(self.reglages.utilisateurs)
+                for uid in self.stockage.abonnes()
                 if uid not in self.en_recherche and resume_du(self.stockage.utilisateur(uid), self.horloge())
             ]
 

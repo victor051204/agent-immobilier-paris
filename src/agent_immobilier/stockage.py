@@ -164,6 +164,13 @@ class Stockage:
                 (heure, _texte(date), uid),
             )
 
+    def abonnes(self):
+        """Personnes qui ont demandé un résumé journalier."""
+        lignes = self.connexion.execute(
+            "SELECT telegram_id FROM utilisateur WHERE resume_actif = 1 ORDER BY telegram_id"
+        )
+        return [x["telegram_id"] for x in lignes]
+
     def suspendre_resume(self, uid):
         self.connexion.execute("UPDATE utilisateur SET resume_actif = 0 WHERE telegram_id = ?", (uid,))
 

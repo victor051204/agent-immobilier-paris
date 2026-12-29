@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-immobilier-paris"
 version = "0.1.0"
-description = "Agent Telegram privé de recherche d'achat immobilier à Paris"
+description = "Agent Telegram de recherche d'achat immobilier à Paris"
 requires-python = ">=3.12"
 dependencies = [
     "python-telegram-bot>=22,<23",

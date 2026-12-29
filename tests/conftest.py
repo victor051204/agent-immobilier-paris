@@ -13,7 +13,7 @@ from agent_immobilier.bot import creer_application
 from agent_immobilier.config import Reglages
 from agent_immobilier.stockage import Stockage
 
-ALICE, BOB, INCONNU = 1001, 1002, 9999
+ALICE, BOB, NOUVEAU = 1001, 1002, 9999
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +67,7 @@ class FauxTelegram:
         self.stockage = stockage
         self.requete = FausseRequete()
         self.boucle = asyncio.new_event_loop()
-        reglages = Reglages(jeton="1:test", utilisateurs=frozenset({ALICE, BOB}))
+        reglages = Reglages(jeton="1:test")
         self.maintenant = datetime(2026, 12, 28, 12, tzinfo=UTC)
         self.sources_en_echec, self.releves = [], 0
         self.pendant_releve = None  # message ou bouton reçu au milieu d'une recherche

@@ -6,7 +6,7 @@ Stockage SQLite, dates en UTC, affichage à l'heure de Paris. Montants en euros 
 
 | Champ | Règle |
 |---|---|
-| `telegram_id` | Clé ; doit figurer dans la liste autorisée |
+| `telegram_id` | Clé ; créé au premier usage |
 | `resume_actif` | Faux par défaut |
 | `resume_heure` | 08:00 par défaut |
 | `dernier_resume` | Date locale du dernier envoi ; au plus un par jour |

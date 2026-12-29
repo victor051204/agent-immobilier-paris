@@ -6,7 +6,7 @@
 
 ## Summary
 
-Un bot Telegram privé, en Python, pour trois utilisateurs. Il relève une boîte e-mail dédiée qui
+Un bot Telegram en Python, ouvert à toute personne qui a son lien. Il relève une boîte e-mail dédiée qui
 reçoit les alertes officielles des sites d'annonces, en extrait les biens, les filtre selon les
 critères de chacun et les présente à la demande ou dans un résumé journalier. Chacun peut aussi coller
 une annonce dans Telegram avec `/ajouter`. L'analyse
@@ -33,9 +33,9 @@ la bibliothèque standard : `imaplib`, `email`, `html.parser`, `sqlite3`, `csv`,
 **Performance Goals**: premiers résultats en moins de 2 minutes (SC-002) ; résumé dans les 10 minutes
 suivant l'heure choisie (SC-003)
 
-**Constraints**: usage privé ; aucun contact avec des tiers ; secrets et données hors du dépôt public
+**Constraints**: données séparées par personne ; aucun contact avec des tiers ; secrets et données hors du dépôt public
 
-**Scale/Scope**: 3 utilisateurs, 20 arrondissements, quelques milliers d'annonces conservées au plus
+**Scale/Scope**: bouche à oreille (quelques dizaines de personnes, hypothèse), 20 arrondissements, quelques milliers d'annonces conservées au plus
 
 ## Constitution Check
 
@@ -43,8 +43,8 @@ suivant l'heure choisie (SC-003)
 
 | Principe | Avant | Après | Application |
 |---|---|---|---|
-| I. Usage privé | OK | OK | Liste fermée d'identifiants Telegram ; toute donnée personnelle est rattachée à un utilisateur |
-| II. Aucun contact extérieur | OK | OK | Le code n'envoie aucun e-mail et n'écrit qu'aux utilisateurs autorisés |
+| I. Accès par lien, données séparées | OK | OK | Conversations privées seulement ; toute donnée personnelle est rattachée à un utilisateur |
+| II. Aucun contact extérieur | OK | OK | Le code n'envoie aucun e-mail et n'écrit qu'aux personnes qui lui ont écrit |
 | III. Telegram, en français | OK | OK | Seule interface ; lien de l'annonce toujours présent ; historique par utilisateur |
 | IV. Données honnêtes | OK | OK | Source et date partout ; fourchettes ; « non précisé » ; refus d'estimer sous 20 ventes |
 | V. Sources et secrets | OK | OK | Conditions vérifiées (voir research.md) ; alertes officielles et données ouvertes seulement |

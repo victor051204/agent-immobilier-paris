@@ -37,7 +37,6 @@ class ErreurReglage(Exception):
 @dataclass(frozen=True)
 class Reglages:
     jeton: str = field(repr=False)
-    utilisateurs: frozenset
     seuil_charges: float = SEUIL_CHARGES_M2
     chemin_base: Path = Path("donnees/agent.sqlite3")
 
@@ -63,10 +62,6 @@ def lire_reglages(environnement, chemin_env=".env"):
     if not re.fullmatch(r"\d+:[\w-]+", jeton):
         raise ErreurReglage("TELEGRAM_JETON manque ou n'a pas la forme donnée par @BotFather.")
 
-    morceaux = [m.strip() for m in valeurs.get("TELEGRAM_UTILISATEURS", "").split(",") if m.strip()]
-    if not morceaux or not all(re.fullmatch(r"[1-9][0-9]*", m) for m in morceaux):
-        raise ErreurReglage("TELEGRAM_UTILISATEURS doit contenir des identifiants numériques séparés par des virgules.")
-
     try:
         seuil = float(valeurs.get("SEUIL_CHARGES_M2", "").strip().replace(",", ".") or SEUIL_CHARGES_M2)
     except ValueError:
@@ -75,4 +70,4 @@ def lire_reglages(environnement, chemin_env=".env"):
         raise ErreurReglage("SEUIL_CHARGES_M2 doit être un nombre positif.")
 
     chemin = valeurs.get("CHEMIN_BASE", "").strip() or "donnees/agent.sqlite3"
-    return Reglages(jeton, frozenset(map(int, morceaux)), seuil, Path(chemin))
+    return Reglages(jeton, seuil, Path(chemin))

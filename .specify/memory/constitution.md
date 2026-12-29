@@ -2,19 +2,21 @@
 
 ## Core Principles
 
-### I. Usage privé
+### I. Accès par lien, données séparées
 
-- L'agent sert trois particuliers autorisés. Ce n'est ni un service public ni un produit commercial.
-- Il DOIT ignorer tout message Telegram dont l'expéditeur n'est pas sur la liste autorisée.
+- Toute personne qui a le lien du bot peut l'utiliser, sans inscription ni liste d'accès.
+- L'agent DOIT répondre seulement en conversation privée et ignorer les groupes.
+- Les critères, annonces ajoutées, résumés et historiques d'une personne NE DOIVENT JAMAIS être
+  montrés à une autre. Chacun DOIT pouvoir supprimer toutes ses données depuis Telegram.
 - Chaque utilisateur DOIT pouvoir avoir ses propres critères de recherche et ses propres alertes.
 
-**Raison** : n'importe qui peut écrire à un bot Telegram ; l'accès doit donc être fermé par défaut.
+**Raison** : le bot se transmet de bouche à oreille ; c'est la séparation des données qui protège chacun.
 
 ### II. Aucun contact extérieur (NON NÉGOCIABLE)
 
 - L'agent NE DOIT PAS contacter un vendeur, un bailleur, une agence ou un autre tiers, ni remplir
   un formulaire de contact, ni prendre un rendez-vous.
-- Il n'envoie de messages qu'aux utilisateurs autorisés, sur Telegram.
+- Il n'envoie de messages qu'aux personnes qui lui ont écrit, sur Telegram.
 - Aucune fonction de prise de contact NE DOIT être développée sans amendement de ce principe.
 
 **Raison** : l'agent cherche, analyse et alerte ; toute démarche reste humaine.
@@ -56,7 +58,7 @@
 - Chaque dépendance ou service payant ajouté DOIT être justifié dans le plan, avec son coût.
 - Aucune fonction NE DOIT être ajoutée « au cas où ».
 
-**Raison** : trois utilisateurs n'ont pas besoin d'une infrastructure complexe.
+**Raison** : un bot partagé entre proches et connaissances n'a pas besoin d'une infrastructure complexe.
 
 ## Contraintes techniques
 
@@ -70,7 +72,7 @@
 ## Méthode de travail
 
 - Chaque fonction suit les étapes spécification, plan, tâches, puis implémentation.
-- Le filtrage, l'estimation, le dédoublonnage et le contrôle d'accès DOIVENT avoir des tests
+- Le filtrage, l'estimation, le dédoublonnage et la séparation des données DOIVENT avoir des tests
   automatisés, exécutables sans réseau ni vrai compte Telegram.
 - Tous les tests DOIVENT passer avant un envoi sur `main`.
 
@@ -83,4 +85,4 @@
 - Chaque plan DOIT vérifier sa conformité à ces principes ; tout écart DOIT y être justifié, sauf
   pour le principe II, qui n'admet aucun écart.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-28
+**Version**: 2.0.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-29

@@ -5,7 +5,7 @@ import pytest
 from agent_immobilier.__main__ import FormatSansSecret
 from agent_immobilier.config import ErreurReglage, lire_reglages
 
-BASE = {"TELEGRAM_JETON": "123:SECRET", "TELEGRAM_UTILISATEURS": "1001, 1002"}
+BASE = {"TELEGRAM_JETON": "123:SECRET"}
 
 
 def lire(tmp_path, **modifs):
@@ -13,17 +13,19 @@ def lire(tmp_path, **modifs):
 
 
 def test_reglages_valides_sans_boite_email(tmp_path):
-    reglages = lire(tmp_path)
-    assert reglages.utilisateurs == {1001, 1002}
-    assert reglages.seuil_charges == 60
+    assert lire(tmp_path).seuil_charges == 60
+
+
+def test_ancienne_liste_d_utilisateurs_ignoree(tmp_path):
+    assert lire(tmp_path, TELEGRAM_UTILISATEURS="1001,x") == lire(tmp_path)
 
 
 def test_fichier_env_lu_et_environnement_prioritaire(tmp_path):
     (tmp_path / ".env").write_text(
-        "# note\nTELEGRAM_JETON='1:fichier'\nTELEGRAM_UTILISATEURS=7\nSEUIL_CHARGES_M2=\n", encoding="utf-8"
+        "# note\nTELEGRAM_JETON='1:fichier'\nSEUIL_CHARGES_M2=70\n", encoding="utf-8"
     )
-    reglages = lire_reglages({"TELEGRAM_UTILISATEURS": "8"}, tmp_path / ".env")
-    assert (reglages.jeton, reglages.utilisateurs, reglages.seuil_charges) == ("1:fichier", {8}, 60)
+    reglages = lire_reglages({"SEUIL_CHARGES_M2": "80"}, tmp_path / ".env")
+    assert (reglages.jeton, reglages.seuil_charges) == ("1:fichier", 80)
 
 
 @pytest.mark.parametrize(
@@ -31,9 +33,6 @@ def test_fichier_env_lu_et_environnement_prioritaire(tmp_path):
     [
         ("TELEGRAM_JETON", ""),
         ("TELEGRAM_JETON", "SECRET-sans-format"),
-        ("TELEGRAM_UTILISATEURS", ""),
-        ("TELEGRAM_UTILISATEURS", "1001,SECRET"),
-        ("TELEGRAM_UTILISATEURS", "-100"),
         ("SEUIL_CHARGES_M2", "SECRET"),
         ("SEUIL_CHARGES_M2", "0"),
         ("SEUIL_CHARGES_M2", "nan"),

@@ -2,7 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import ALICE, BOB, INCONNU
+from conftest import ALICE, BOB, NOUVEAU
 from telegram.error import Forbidden, NetworkError
 from test_bot_recherche import ajouter, budget  # noqa: F401
 
@@ -145,10 +145,10 @@ def test_sans_budget(telegram):
     assert "budget maximum" in texte and "/criteres" in texte
 
 
-def test_personne_retiree_de_la_liste(actif):
-    actif.stockage.regler_resume(INCONNU, "08:00", actif.maintenant)
+def test_toute_personne_abonnee_recoit_son_resume(actif):
+    actif.stockage.regler_resume(NOUVEAU, "08:00", actif.maintenant)
     regler(actif, 2026, 12, 28, 7)
-    assert {qui for qui, _ in actif.minute()} == {ALICE}
+    assert {qui for qui, _ in actif.minute()} == {ALICE, NOUVEAU}
 
 
 def test_source_en_echec_signalee(actif):

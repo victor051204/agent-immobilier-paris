@@ -15,7 +15,7 @@ un mode que l'on peut déclencher à tout moment. »
 
 ### User Story 1 - Définir ma recherche et la lancer à tout moment (Priority: P1)
 
-Un utilisateur autorisé enregistre ses critères depuis Telegram, puis demande une recherche quand il
+Un utilisateur enregistre ses critères depuis Telegram, puis demande une recherche quand il
 le souhaite. Il reçoit les biens correspondants, avec leurs atouts et leurs points de vigilance.
 
 **Why this priority**: c'est le cœur du besoin ; à elle seule, cette histoire rend l'agent utile.
@@ -25,7 +25,7 @@ vérifier que seuls les biens attendus sont présentés, avec les bons points cl
 
 **Acceptance Scenarios**:
 
-1. **Given** un utilisateur autorisé sans critères, **When** il lance une recherche, **Then** l'agent
+1. **Given** un utilisateur sans critères, **When** il lance une recherche, **Then** l'agent
    le guide pour saisir au moins un budget maximum avant de chercher.
 2. **Given** des critères enregistrés, **When** l'utilisateur lance une recherche, **Then** il reçoit
    les biens correspondants, du plus pertinent au moins pertinent, avec le lien de chaque annonce.
@@ -33,8 +33,8 @@ vérifier que seuls les biens attendus sont présentés, avec les bons points cl
    terrasse figure dans les atouts et l'étage sans ascenseur dans les points de vigilance.
 4. **Given** aucun bien correspondant, **When** la recherche se termine, **Then** l'agent le dit et
    indique quel critère écarte le plus de biens.
-5. **Given** une personne non autorisée, **When** elle écrit à l'agent, **Then** elle ne reçoit
-   aucune réponse et aucune recherche n'est lancée.
+5. **Given** une personne qui découvre le bot, **When** elle lui écrit en privé, **Then** elle peut
+   l'utiliser sans inscription et ne voit aucune donnée d'une autre personne.
 6. **Given** le texte d'une annonce copié par l'utilisateur, **When** il l'ajoute, **Then** l'agent
    montre les informations reconnues, les atouts et les points de vigilance, puis enregistre le bien
    après confirmation.
@@ -112,7 +112,7 @@ vérifier les fourchettes, les calculs et les sources affichés.
 
 **Accès et critères**
 
-- **FR-001**: L'agent MUST répondre uniquement aux utilisateurs autorisés.
+- **FR-001**: L'agent MUST répondre à toute personne qui lui écrit en conversation privée, sans inscription, et ignorer les groupes.
 - **FR-002**: Chaque utilisateur MUST avoir ses propres critères, réglages et historique, invisibles
   pour les autres.
 - **FR-003**: Les utilisateurs MUST pouvoir créer, consulter, modifier et effacer leurs critères
@@ -168,7 +168,7 @@ vérifier les fourchettes, les calculs et les sources affichés.
 
 ### Key Entities
 
-- **Utilisateur** : personne autorisée ; possède ses critères, ses réglages et son historique.
+- **Utilisateur** : toute personne qui écrit au bot ; possède ses critères, ses réglages et son historique.
 - **Critère** : exigence de recherche, indispensable ou souhaitée.
 - **Annonce** : publication d'une source, avec son lien, sa date de collecte et ses informations.
 - **Bien** : logement à vendre, regroupant une ou plusieurs annonces, ses atouts et ses points de
@@ -189,7 +189,7 @@ vérifier les fourchettes, les calculs et les sources affichés.
 - **SC-005**: Sur un échantillon de 50 annonces vérifiées à la main, au moins 90 % des atouts et points
   de vigilance mentionnés dans l'annonce sont signalés, et aucun n'est inventé.
 - **SC-006**: 100 % des estimations affichent une fourchette, une méthode et une période.
-- **SC-007**: Aucune personne non autorisée n'obtient de réponse.
+- **SC-007**: Une personne qui découvre le bot peut l'utiliser aussitôt, et ne voit aucune donnée d'une autre.
 
 ## Assumptions
 

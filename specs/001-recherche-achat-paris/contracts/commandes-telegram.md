@@ -1,6 +1,6 @@
 # Contract: commandes Telegram
 
-Toute personne hors de la liste autorisée, et tout groupe, ne reçoit **aucune réponse**.
+Toute personne peut écrire au bot en conversation privée. Un groupe ne reçoit **aucune réponse**.
 
 | Commande | Effet |
 |---|---|

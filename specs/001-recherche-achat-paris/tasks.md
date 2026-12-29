@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md
 
-**Tests**: obligatoires pour le filtrage, les estimations, le rapprochement et le contrôle d'accès
+**Tests**: obligatoires pour le filtrage, les estimations, le rapprochement et la séparation des données
 (constitution v1.2.0). Ils sont écrits avant le code et tournent sans réseau ni Telegram.
 
 ## Format : `[ID] [P?] [Story] Description`
@@ -24,17 +24,17 @@ Le code est dans `src/agent_immobilier/`, les tests dans `tests/`.
 
 ## Phase 2: Foundational
 
-**But** : un bot qui démarre et ne répond qu'aux personnes autorisées. Bloque tous les récits.
+**But** : un bot qui démarre et répond à toute personne, en conversation privée. Bloque tous les récits.
 
 - [X] T005 [P] Tester les réglages manquants ou invalides, sans afficher de secret, dans `tests/test_config.py`
 - [X] T006 [P] Tester la création de la base, l'unicité des critères et la séparation entre utilisateurs dans `tests/test_stockage.py`
-- [X] T007 [P] Tester l'absence totale de réponse aux inconnus et aux groupes, pour messages, commandes et boutons, dans `tests/test_acces.py` (FR-001, SC-007)
+- [X] T007 [P] Tester la réponse à toute personne en privé et l'absence totale de réponse aux groupes, pour messages, commandes et boutons, dans `tests/test_acces.py` (FR-001, SC-007)
 - [X] T008 Lire et valider les réglages dans `src/agent_immobilier/config.py` ; la boîte e-mail reste facultative pour permettre `/ajouter` seul
 - [X] T009 Créer la base SQLite et les tables Utilisateur et Critère dans `src/agent_immobilier/stockage.py`, selon `data-model.md` : `Utilisateur.telegram_id`, `Utilisateur.resume_actif`, `Utilisateur.resume_heure`, `Utilisateur.dernier_resume`, `Critère.nom`, `Critère.niveau`
 - [X] T010 Créer le bot, le contrôle d'accès placé avant toute commande, `/start` et `/aide` dans `src/agent_immobilier/bot.py` (FR-001, FR-020) ; `/aide` ne liste que les commandes déjà disponibles
 - [X] T011 Créer le démarrage et un journal sans secret ni contenu d'annonce dans `src/agent_immobilier/__main__.py`
 
-**Point de contrôle** : `python -m pytest` passe ; le bot répond à une personne autorisée et ignore les autres.
+**Point de contrôle** : `python -m pytest` passe ; le bot répond en conversation privée et ignore les groupes.
 
 ## Phase 3: User Story 1 - Rechercher à tout moment (Priority: P1) 🎯 MVP
 
@@ -146,6 +146,10 @@ Phase 1 → Phase 2 → US1 étape A → US1 étape B ─┬→ US1 étape C →
 - US1 : T012, T013 et T014, puis T020 et T022.
 - US2 : T029 et T030. US3 : T034 et T035.
 - Phase 6 : une source par personne, après l'étape C.
+
+## Changement du 29 décembre 2026
+
+- [X] T053 Ouvrir le bot à toute personne qui a son lien : retirer `TELEGRAM_UTILISATEURS`, envoyer le résumé à chaque abonné, tester la séparation des données (FR-001, SC-007)
 
 ## Implementation Strategy
 

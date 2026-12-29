@@ -1,6 +1,6 @@
 # agent-immobilier-paris
 
-Agent Telegram privé pour chercher un bien à acheter à Paris. Il ne contacte jamais personne.
+Agent Telegram pour chercher un bien à acheter à Paris, ouvert à toute personne qui a son lien. Il ne contacte jamais personne.
 
 Disponible : régler ses critères (`/criteres`), coller une annonce (`/ajouter`, puis `/fin`),
 retrouver les biens qui correspondent (`/recherche`) et recevoir chaque jour les nouveautés
@@ -10,8 +10,7 @@ e-mail n'est pas encore codée.
 
 ## Démarrer
 
-Il faut Python 3.12 ou plus récent, un jeton de bot créé avec `@BotFather` et son identifiant
-Telegram (un nombre).
+Il faut Python 3.12 ou plus récent et un jeton de bot créé avec `@BotFather`.
 
 ```bash
 python3 -m venv .venv
@@ -19,7 +18,7 @@ python3 -m venv .venv
 cp .env.example .env
 ```
 
-Remplir `TELEGRAM_JETON` et `TELEGRAM_UTILISATEURS` dans `.env`, sans jamais publier ce fichier. Puis :
+Remplir `TELEGRAM_JETON` dans `.env`, sans jamais publier ce fichier. Puis :
 
 ```bash
 .venv/bin/python -m agent_immobilier
@@ -37,6 +36,13 @@ notepad .env
 
 Le bot répond et envoie les résumés tant que ce programme tourne. S'il était arrêté à l'heure prévue,
 le résumé part au redémarrage, le même jour. Les données restent dans `donnees/`, sur cette machine.
+
+## Partager le bot
+
+Envoyer le lien `https://t.me/<nom_du_bot>`, où `<nom_du_bot>` est le nom en « bot » choisi avec `@BotFather`.
+Aucune inscription n'est nécessaire. Toute personne qui trouve ce nom dans Telegram peut aussi écrire au bot.
+Chacun a ses critères, ses annonces et son résumé, invisibles des autres utilisateurs. La personne qui héberge
+le bot peut techniquement les lire dans `donnees/`.
 
 ## Données de marché
 

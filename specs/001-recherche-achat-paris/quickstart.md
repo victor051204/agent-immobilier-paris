@@ -1,7 +1,7 @@
 # Quickstart: valider la première version
 
 Commandes codées : `/start`, `/aide`, `/criteres`, `/recherche`, `/resume`, `/analyse`, `/ajouter`, `/fin`, `/effacer` et `/annuler`.
-`/recherche` et `/resume` portent seulement sur les annonces collées à la main. Pour ces commandes, le jeton du bot et un identifiant Telegram suffisent ; le démarrage est décrit dans le
+`/recherche` et `/resume` portent seulement sur les annonces collées à la main. Pour ces commandes, le jeton du bot suffit ; le démarrage est décrit dans le
 [README](../../README.md). La boîte e-mail et les autres essais ci-dessous attendent les étapes suivantes.
 
 ## Préparation
@@ -10,8 +10,8 @@ Commandes codées : `/start`, `/aide`, `/criteres`, `/recherche`, `/resume`, `/a
 2. Créer une boîte e-mail dédiée accessible en IMAP.
 3. Sur chaque site, créer une alerte d'achat à Paris vers cette boîte, un peu plus large que ses
    critères.
-4. Copier `.env.example` vers `.env` et y saisir le jeton du bot, l'accès à la boîte et les trois
-   identifiants Telegram. Ne jamais publier ce fichier.
+4. Copier `.env.example` vers `.env` et y saisir le jeton du bot et l'accès à la boîte.
+   Ne jamais publier ce fichier.
 
 ## Tests automatiques
 
@@ -25,7 +25,7 @@ Attendu : tout passe, sans réseau.
 
 | Essai | Résultat attendu |
 |---|---|
-| Écrire au bot depuis un compte non autorisé | Aucune réponse |
+| Écrire au bot depuis un second compte | Il répond, sans montrer aucune donnée du premier |
 | `/recherche` sans critères | Demande du budget maximum |
 | `/recherche` avec critères | Biens conformes en moins de 2 minutes |
 | Bien au 5e sans ascenseur | Signalé en point de vigilance |
