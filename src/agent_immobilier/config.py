@@ -46,7 +46,7 @@ def _lire_env(chemin):
     valeurs = {}
     if not Path(chemin).is_file():
         return valeurs
-    for ligne in Path(chemin).read_text(encoding="utf-8").splitlines():
+    for ligne in Path(chemin).read_text(encoding="utf-8-sig").splitlines():
         nom, egal, valeur = ligne.strip().partition("=")
         if egal and not nom.startswith("#"):
             valeur = valeur.strip()

@@ -25,6 +25,16 @@ Remplir `TELEGRAM_JETON` et `TELEGRAM_UTILISATEURS` dans `.env`, sans jamais pub
 .venv/bin/python -m agent_immobilier
 ```
 
+Sous Windows, dans PowerShell, les commandes équivalentes sont :
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python -m pip install -e .
+copy .env.example .env
+notepad .env
+.venv\Scripts\python -m agent_immobilier
+```
+
 Le bot répond et envoie les résumés tant que ce programme tourne. S'il était arrêté à l'heure prévue,
 le résumé part au redémarrage, le même jour. Les données restent dans `donnees/`, sur cette machine.
 
